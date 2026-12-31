@@ -1001,7 +1001,7 @@ class OrbitRingOverlay(QWidget):
         self.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         self.setMouseTracking(True)
         outer = QRegion(8, 8, 424, 424, QRegion.RegionType.Ellipse)
-        inner = QRegion(128, 128, 184, 184, QRegion.RegionType.Ellipse)
+        inner = QRegion(174, 174, 92, 92, QRegion.RegionType.Ellipse)
         self.setMask(outer.subtracted(inner))
         self._born = time.monotonic()
         def _on_ext_click(x, y, btn, pr):

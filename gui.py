@@ -300,11 +300,30 @@ class DevicePickerCard(QWidget):
         row = QHBoxLayout(); row.addStretch(); row.addWidget(DeviceStatusPill(dev_info["conn"], dev_info["battery"], on_bolt_click=(lambda d=dev_info: on_bolt_click(d)) if callable(on_bolt_click) else None, on_bt_click=(lambda d=dev_info: on_bt_click(d)) if callable(on_bt_click) else None)); row.addStretch(); vl.addLayout(row)
     def enterEvent(self, e): self.anim.stop(); self.anim.setStartValue(self._scale); self.anim.setEndValue(1.08); self.anim.start()
     def leaveEvent(self, e): self.anim.stop(); self.anim.setStartValue(self._scale); self.anim.setEndValue(1.0); self.anim.start()
+    def contextMenuEvent(self, e):
+        self._ctx_opened = True
+        if self.on_rename:
+            self.on_rename(self.dev)
+        e.accept()
     def mousePressEvent(self, e):
-        if e.button() == Qt.MouseButton.RightButton and self.on_rename: self.on_rename(self.dev); return
-        self.on_pick(self.dev, False)
+        self._ctx_opened = False
+        if e.button() == Qt.MouseButton.RightButton:
+            self._ctx_opened = True
+            if self.on_rename: self.on_rename(self.dev)
+            e.accept(); return
+        if e.button() == Qt.MouseButton.LeftButton:
+            self._press_pos = e.position().toPoint()
+            e.accept(); return
+        super().mousePressEvent(e)
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.MouseButton.LeftButton and not getattr(self, "_ctx_opened", False):
+            if self.rect().contains(e.position().toPoint()):
+                self.on_pick(self.dev, False)
+            e.accept(); return
+        super().mouseReleaseEvent(e)
     def mouseDoubleClickEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton: self.on_pick(self.dev, True)
+        if e.button() == Qt.MouseButton.LeftButton and not getattr(self, "_ctx_opened", False):
+            self.on_pick(self.dev, True); e.accept()
     def paintEvent(self, e):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         mk = {"MX Master": "mx_master", "MX Master 2S": "mx_master_2s", "MX Master 3": "mx_master_3s", "MX Master 3S": "mx_master_3s", "MX Master 4": "mx_master_4"}.get(self.dev["name"], "mx_master_3s")
@@ -1742,7 +1761,7 @@ class LitioOptionlessWindow(QMainWindow):
         ov = QDialog(self); self._active_orbit_ov = ov
         ov.setModal(False); ov.setWindowModality(Qt.WindowModality.NonModal)
         ov.setWindowTitle(f"{ACTION_LABELS.get(self.current_slot, self.current_slot)}: {tr('Orbit Konfiguration')}")
-        ov.setWindowFlags(Qt.WindowType.Window); ov.resize(1120, 760); ov.setMinimumSize(1040, 700); ov.setSizeGripEnabled(True)
+        _sg = (QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()).availableGeometry(); _ow = min(1120, max(820, int(_sg.width() * 0.94))); _oh = min(760, max(560, int(_sg.height() * 0.90))); ov.setWindowFlags(Qt.WindowType.Window); ov.resize(_ow, _oh); ov.setMinimumSize(min(820, _ow), min(560, _oh)); ov.setSizeGripEnabled(True)
         ov.setStyleSheet(STYLESHEET + " QDialog { background-color: #13101B; }")
         ov_vl = QVBoxLayout(ov); ov_vl.setContentsMargins(14, 14, 14, 14)
         card = QFrame(ov); card.setObjectName("Card"); ov_vl.addWidget(card)

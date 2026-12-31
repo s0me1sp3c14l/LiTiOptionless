@@ -24,5 +24,5 @@ cd LiTiOptionless
 ## Disclaimer
 LiTiOptionless is an independent open-source project for Linux and is not affiliated with, endorsed by, or sponsored by any hardware manufacturer.
 
-## Eigene Spezial-Bubbles entwickeln
-Eine Vorlage und Architektur-Übersicht für eigene Spezial-Bubbles (Klick + Scrollrad + Daumenrad + Gauge) findest du in [SPEZIAL_BUBBLES_GUIDE.md](SPEZIAL_BUBBLES_GUIDE.md).
+## Developing Custom Special Bubbles
+A template and architectural overview for creating custom special bubbles (click + scroll wheel + thumbwheel + gauge) can be found in [SPEZIAL_BUBBLES_GUIDE.md](SPEZIAL_BUBBLES_GUIDE.md).

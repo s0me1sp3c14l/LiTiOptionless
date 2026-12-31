@@ -487,17 +487,24 @@ class BubbleSandboxPreview(QWidget):
         self.item = slot_item or {}; self.base_hex = base_hex
         self.live_exec = False; self._pill_txt = ""; self._pill_t = 0.0; self._gauge_val = 64
         self.setFixedSize(290, 268); self.setMouseTracking(True)
-        self._wf_tmr = QTimer(self); self._wf_tmr.timeout.connect(self.update); self._wf_tmr.start(35)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        if getattr(self, "_cur_shape", None) != Qt.CursorShape.PointingHandCursor: self._cur_shape = Qt.CursorShape.PointingHandCursor; self.setCursor(Qt.CursorShape.PointingHandCursor)
         def _sb_tick():
             if not self.isVisible(): return
+            need_upd = False
             sd_o = getattr(self, "_skip_orb_deg", 0.0)
             if abs(sd_o) > 0.15:
-                self._skip_orb_deg = sd_o * 0.80
+                self._skip_orb_deg = sd_o * 0.80; need_upd = True
             elif sd_o != 0.0:
-                self._skip_orb_deg = 0.0
-            self.update()
-        self._tmr = QTimer(self); self._tmr.timeout.connect(_sb_tick); self._tmr.start(35)
+                self._skip_orb_deg = 0.0; need_upd = True
+            if self._pill_txt and (time.monotonic() - self._pill_t) < 1.6:
+                need_upd = True
+            elif self._pill_txt:
+                self._pill_txt = ""; need_upd = True
+            if (self.item.get("comp_center") or self.item.get("center_display")) in ("waveform", "both") or self.item.get("comp_donut_hole") == "hole_waveform":
+                need_upd = True
+            if need_upd:
+                self.update()
+        self._tmr = QTimer(self); self._tmr.timeout.connect(_sb_tick); self._tmr.start(45)
 
     def set_slot(self, item):
         self.item = item if isinstance(item, dict) else {}
@@ -696,7 +703,7 @@ class BubbleSandboxPreview(QWidget):
 class OrbitVisualPad(QWidget):
     def __init__(self, slots, on_pick, show_labels=True, use_sys_color=False, custom_color="", on_context_menu=None, on_double_click=None):
         super().__init__(); self.slots, self.on_pick, self.on_context_menu, self.on_double_click, self.sel, self.show_labels, self.use_sys_color, self.custom_color, self._gauge = slots, on_pick, on_context_menu, on_double_click, 0, show_labels, use_sys_color, custom_color, None
-        self.setFixedSize(440, 440); self.setCursor(Qt.CursorShape.PointingHandCursor); self.refresh_gauge()
+        self.setFixedSize(440, 440); self.refresh_gauge()
         self._pulse_tmr = QTimer(self); self._pulse_tmr.timeout.connect(lambda: self.update() if self.isVisible() else None); self._pulse_tmr.start(45)
     def mouseDoubleClickEvent(self, ev):
         if ev.button() != Qt.MouseButton.LeftButton: return
@@ -1759,6 +1766,7 @@ if __name__ == "__main__":
                 w._write_vis_state(); w.update()
         ov._on_pin_toggle = _pin_cb
         return ov
+    _saved_dial = {}
     w = _bind_overlay(OrbitRingOverlay(sl, ca, ic, cfg.get("orbit_show_labels", True), cfg.get("orbit_show_osd", True), cfg.get("orbit_sys_color", False), cfg.get("orbit_custom_color", "")))
     def _open_for_slot(s_name):
         global w
@@ -1779,7 +1787,11 @@ if __name__ == "__main__":
         w.slots, w.hovered, w.center_act, w._c_held = (s2 if s2 else DEFAULT_SLOTS), -1, ca2, False
         w.app_icon = ic2 if ic2 else QIcon()
         st2 = get_orbit_style(c2, s_name); w.show_labels, w.show_osd, w.use_sys_color, w.custom_color = st2["show_labels"], st2["show_osd"], st2["sys_color"], st2["custom_color"]
-        w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = 0.0; w._dial_target = 0.0; w._pinned = False; w._vis_tag = s_name or "default"
+        _prev_tag = getattr(w, "_vis_tag", "default")
+        _saved_dial[_prev_tag] = getattr(w, "_dial_target", getattr(w, "_dial_deg", 0.0)) % 360.0
+        _next_tag = s_name or "default"
+        _restored_deg = _saved_dial.get(_next_tag, 0.0)
+        w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = _restored_deg; w._dial_target = _restored_deg; w._pinned = False; w._vis_tag = _next_tag; w._last_cpos = None
         pos = QCursor.pos(); scr = QApplication.primaryScreen().availableGeometry()
         w.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         if w.center_act: litio_daemon.execute_action(w.center_act, 3, True); w._c_held = True
@@ -1787,6 +1799,7 @@ if __name__ == "__main__":
         w._write_vis_state()
     def _hide_orbit():
         if w.isVisible():
+            _saved_dial[getattr(w, "_vis_tag", "default")] = getattr(w, "_dial_target", getattr(w, "_dial_deg", 0.0)) % 360.0
             w._pinned = False; w.hide(); w._sync_ratchet(False); w._release_center()
         vis_pins = [po for po in pinned_orbits if po.isVisible()]
         if vis_pins:
@@ -1867,8 +1880,10 @@ if __name__ == "__main__":
                 else: _open_for_slot(cmd)
             except Exception as ex: import traceback; traceback.print_exc(); sys.stderr.flush()
         for ow in ([w] + list(pinned_orbits)):
-            if ow.isVisible() and any((s.get("comp_center") or s.get("center_display")) in ("waveform", "both") or s.get("comp_donut_hole") == "hole_waveform" for s in ow.slots):
-                ow.update()
+            if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
+                hs = ow.slots[ow.hovered]
+                if (hs.get("comp_center") or hs.get("center_display")) in ("waveform", "both") or hs.get("comp_donut_hole") == "hole_waveform":
+                    ow.update()
         if w.isVisible():
             diff_d = w._dial_target - w._dial_deg
             if abs(diff_d) > 0.15:
@@ -1876,10 +1891,19 @@ if __name__ == "__main__":
                 w.update()
             elif diff_d != 0.0:
                 w._dial_deg = w._dial_target; w.update()
-            w._update_hover(QCursor.pos().x(), QCursor.pos().y())
+            _cp = (QCursor.pos().x(), QCursor.pos().y())
+            _lcp = getattr(w, "_last_cpos", None)
+            if _lcp is None or math.hypot(_cp[0] - _lcp[0], _cp[1] - _lcp[1]) >= 3.0:
+                w._last_cpos = _cp
+                w._update_hover(_cp[0], _cp[1])
     w._on_hide = _hide_orbit
     signal.signal(signal.SIGTERM, lambda *_: QTimer.singleShot(0, QApplication.quit))
-    t = QTimer(); t.timeout.connect(_poll_cmd); t.start(25)
+    t = QTimer()
+    def _tick_poll():
+        _poll_cmd()
+        want_ms = 28 if (w.isVisible() or any(ow.isVisible() for ow in pinned_orbits)) else 90
+        if t.interval() != want_ms: t.setInterval(want_ms)
+    t.timeout.connect(_tick_poll); t.start(90)
     if "--daemon" not in sys.argv: _open_for_slot(slot_arg)
     try: sys.exit(app.exec())
     finally:

@@ -3,7 +3,7 @@
 Modern PyQt6 desktop configurator and low-latency background daemon for multi-button wireless mice on Linux (built on top of `logiops` / `logid`, HID++ 2.0, `evdev`, AT-SPI2, and `pynput`).
 
 ## Features
-- **Interactive Vector Device View & Pairing:** Clickable button callouts with automatic device detection, live battery/connection status, and built-in Logi Bolt & Bluetooth pairing.
+- **Interactive Vector Device View & Pairing:** Clickable button callouts with automatic device detection, live battery/connection status, and built-in Bolt USB & Bluetooth pairing.
 - **Per-App Radial Orbit Rings & Center Hold Modifier:** 8-bubble radial menu with automatic `WM_CLASS` profile switching, built-in templates (e.g., Inkscape tools), and a scroll-through center hold modifier (such as holding `Ctrl` to zoom while keeping the ring open).
 - **Dedicated Haptics Engine (HID++ `0x19B0` & `0x19C0`):**
   - Configurable haptic strength, waveform patterns (`0–14`), and thumb haptic panel pressure threshold.
@@ -22,7 +22,7 @@ cd LiTiOptionless
 ```
 
 ## Disclaimer
-LiTiOptionless is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Logitech International S.A. All product names and trademarks belong to their respective owners.
+LiTiOptionless is an independent open-source project for Linux and is not affiliated with, endorsed by, or sponsored by any hardware manufacturer.
 
 ## Eigene Spezial-Bubbles entwickeln
 Eine Vorlage und Architektur-Übersicht für eigene Spezial-Bubbles (Klick + Scrollrad + Daumenrad + Gauge) findest du in [SPEZIAL_BUBBLES_GUIDE.md](SPEZIAL_BUBBLES_GUIDE.md).

@@ -263,7 +263,7 @@ class DeviceStatusPill(QFrame):
         is_bolt = "bolt" in self.conn.lower() and callable(self.on_bolt_click)
         is_bt = "bluetooth" in self.conn.lower() and callable(self.on_bt_click)
         self.setCursor(Qt.CursorShape.PointingHandCursor if (is_bolt or is_bt) else Qt.CursorShape.ArrowCursor)
-        self.setToolTip(tr("🔌 Klicken für Logi Bolt Empfänger-Details & belegte Ports") if is_bolt else (tr("🔵 Klicken für Bluetooth-Inspektor & Live-Funktionstest") if is_bt else self.conn))
+        self.setToolTip(tr("🔌 Klicken für Bolt USB-Empfänger-Details & belegte Ports") if is_bolt else (tr("🔵 Klicken für Bluetooth-Inspektor & Live-Funktionstest") if is_bt else self.conn))
     def set_status(self, conn, battery): self.conn, self.battery = conn, battery; self._sync_bolt_hint(); self.update()
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
@@ -782,7 +782,7 @@ class LitioOptionlessWindow(QMainWindow):
             if it: it.deleteLater()
         d_info = haptic_mx4.get_bolt_dongle_info() if hasattr(haptic_mx4, "get_bolt_dongle_info") else None
         if not d_info: return
-        d_name = self.config.get("dongle_aliases", {}).get(d_info.get("uid", "046D:C548")) or d_info.get("name", "Logi Bolt")
+        d_name = self.config.get("dongle_aliases", {}).get(d_info.get("uid", "046D:C548")) or d_info.get("name", "Bolt USB")
         p_cnt = sum(1 for s in d_info.get("slots", []) if s.get("paired"))
         btn = QPushButton("🔌")
         btn.setFixedSize(36, 36); btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -803,11 +803,11 @@ class LitioOptionlessWindow(QMainWindow):
         hdr = QLabel(); hdr.setStyleSheet("font-size: 17px; font-weight: 800; color: #C084FC; background: transparent;"); hrow.addWidget(hdr, 1)
         def _sync_hdr():
             al = d_aliases.get(d_uid, "")
-            hdr.setText(f"🔌 {al} ({tr('Logi Bolt USB-Empfänger')})" if al else tr("🔌 Logi Bolt USB-Empfänger"))
+            hdr.setText(f"🔌 {al} ({tr('Bolt USB-Empfänger')})" if al else tr("🔌 Bolt USB-Empfänger"))
         _sync_hdr()
         rb = QPushButton(tr("✏️ Benennen")); rb.setObjectName("SecondaryBtn")
         def _ren_dongle():
-            txt, ok = self._ask_text(tr("Dongle benennen"), tr("Eigener Name für diesen Logi Bolt Empfänger (leer = Standard):"), default=d_aliases.get(d_uid, ""))
+            txt, ok = self._ask_text(tr("Dongle benennen"), tr("Eigener Name für diesen Bolt USB-Empfänger (leer = Standard):"), default=d_aliases.get(d_uid, ""))
             if ok:
                 if txt.strip(): d_aliases[d_uid] = txt.strip()
                 else: d_aliases.pop(d_uid, None)
@@ -858,7 +858,7 @@ class LitioOptionlessWindow(QMainWindow):
                     def _rel(_, sn=s_nr, mname=d_nm):
                         busy["flag"] = True
                         try:
-                            if self._ask_confirm(tr("Dongle-Slot freigeben"), tr("Verbindung zu „{m}“ auf Logi Bolt Slot #{s} wirklich trennen und freigeben?").format(m=mname, s=sn)):
+                            if self._ask_confirm(tr("Dongle-Slot freigeben"), tr("Verbindung zu „{m}“ auf Bolt USB Slot #{s} wirklich trennen und freigeben?").format(m=mname, s=sn)):
                                 ok_u = haptic_mx4.unpair_bolt_slot(sn); self._poll_devices()
                         finally:
                             busy["flag"] = False; _render_slots(force=True)
@@ -964,7 +964,7 @@ class LitioOptionlessWindow(QMainWindow):
         card = QFrame(ov); card.setObjectName("Card"); card.setFixedSize(480, 310); card.move((self.width()-480)//2, (self.height()-310)//2)
         vl = QVBoxLayout(card); vl.setContentsMargins(24, 20, 24, 20); vl.setSpacing(10)
         tl = QLabel(tr("Über") + " LiTiO"); tl.setAlignment(Qt.AlignmentFlag.AlignCenter); tl.setStyleSheet("font-size: 18px; font-weight: 800; color: #C084FC; background: transparent;"); vl.addWidget(tl)
-        d1 = QLabel("a LInux raTIonal Optionless tool for Logitech® MX Devices\n\nmade with Gemini, Grass and Tea Earl Grey, hot")
+        d1 = QLabel("a LInux raTIonal Optionless tool for MX Wireless Devices\n\nmade with Gemini, Grass and Tea Earl Grey, hot")
         d1.setAlignment(Qt.AlignmentFlag.AlignCenter); d1.setWordWrap(True); d1.setStyleSheet("color: #E8E3F2; font-size: 13px; background: transparent;"); vl.addWidget(d1)
         lnk = QLabel('<a href="https://github.com/s0me1sp3c14l/litio-optionless" style="color:#C084FC; text-decoration:none;">GitHub · s0me1sp3c14l/litio-optionless</a><br><a href="https://die-partei.social/@s0me1_sp3c14l" style="color:#C084FC; text-decoration:none;">Mastodon · @s0me1_sp3c14l@die-partei.social</a>')
         lnk.setAlignment(Qt.AlignmentFlag.AlignCenter); lnk.setOpenExternalLinks(True); lnk.setStyleSheet("font-size: 13px; font-weight: 600; background: transparent;"); vl.addWidget(lnk)
@@ -975,10 +975,10 @@ class LitioOptionlessWindow(QMainWindow):
         ov = QFrame(self); ov.setObjectName("SubOv"); ov.setGeometry(0, 0, self.width(), self.height()); ov.setStyleSheet("background-color: rgba(12, 10, 18, 215);")
         card = QFrame(ov); card.setObjectName("Card"); card.setFixedSize(560, 300); card.move((self.width() - 560) // 2, (self.height() - 300) // 2)
         cl = QVBoxLayout(card); cl.setContentsMargins(24, 22, 24, 22); cl.setSpacing(14)
-        h = QLabel(tr("+ Logitech-Maus verbinden (Bolt & Bluetooth)")); h.setStyleSheet("font-size: 17px; font-weight: 700; color: #C084FC; background: transparent;"); cl.addWidget(h)
-        info = QLabel(tr("1. Halte die Easy-Switch-Taste (1 / 2 / 3) unter deinem MX-Gerät für 3 Sekunden gedrückt, bis die LED schnell blinkt.\n\n2. Klicke unten auf «Mit Logi Bolt koppeln» (verbindet die Maus über deinen bestehenden USB-A Empfänger) oder auf «Bluetooth». Danach erscheint sie automatisch in LiTiO.")); info.setWordWrap(True); info.setStyleSheet("color: #E8E3F2; background: transparent;"); cl.addWidget(info); cl.addStretch()
+        h = QLabel(tr("+ Wireless-Maus verbinden (Bolt & Bluetooth)")); h.setStyleSheet("font-size: 17px; font-weight: 700; color: #C084FC; background: transparent;"); cl.addWidget(h)
+        info = QLabel(tr("1. Halte die Easy-Switch-Taste (1 / 2 / 3) unter deinem MX-Gerät für 3 Sekunden gedrückt, bis die LED schnell blinkt.\n\n2. Klicke unten auf «Mit Bolt USB koppeln» (verbindet die Maus über deinen bestehenden USB-A Empfänger) oder auf «Bluetooth». Danach erscheint sie automatisch in LiTiO.")); info.setWordWrap(True); info.setStyleSheet("color: #E8E3F2; background: transparent;"); cl.addWidget(info); cl.addStretch()
         row = QHBoxLayout()
-        bolt_b = QPushButton(tr("Mit Logi Bolt koppeln")); bolt_b.setObjectName("AccentBtn"); st_lbl = QLabel(tr("Bereit.")); st_lbl.setWordWrap(True); st_lbl.setStyleSheet("color: #38BDF8; font-weight: 600; background: transparent;"); cl.insertWidget(2, st_lbl)
+        bolt_b = QPushButton(tr("Mit Bolt USB koppeln")); bolt_b.setObjectName("AccentBtn"); st_lbl = QLabel(tr("Bereit.")); st_lbl.setWordWrap(True); st_lbl.setStyleSheet("color: #38BDF8; font-weight: 600; background: transparent;"); cl.insertWidget(2, st_lbl)
         def _on_bmsg(m):
             if not ov.isVisible(): return
             st_lbl.setText(m)
@@ -986,7 +986,7 @@ class LitioOptionlessWindow(QMainWindow):
                 bolt_b.setEnabled(False); self._poll_devices()
                 QTimer.singleShot(900, lambda: ov.accept() if ov.isVisible() else None)
             elif m.startswith("⚠"):
-                bolt_b.setEnabled(True); bolt_b.setText(tr("Mit Logi Bolt koppeln"))
+                bolt_b.setEnabled(True); bolt_b.setText(tr("Mit Bolt USB koppeln"))
         self.bolt_msg.connect(_on_bmsg); ov.destroyed.connect(lambda: self.bolt_msg.disconnect(_on_bmsg))
         def _start_bp():
             bolt_b.setEnabled(False); bolt_b.setText(tr("Suche läuft...")); bolt_b.clearFocus()
@@ -1090,7 +1090,7 @@ class LitioOptionlessWindow(QMainWindow):
                 self._refresh_picker_cards(animate=False)
         elif a_unp and act == a_unp:
             m_lbl = aliases.get(uid) or dev["name"]
-            if self._ask_confirm(tr("Dongle-Slot freigeben"), tr("Verbindung zu „{m}“ auf Logi Bolt Slot #{s} wirklich trennen und freigeben?").format(m=m_lbl, s=b_sl)):
+            if self._ask_confirm(tr("Dongle-Slot freigeben"), tr("Verbindung zu „{m}“ auf Bolt USB Slot #{s} wirklich trennen und freigeben?").format(m=m_lbl, s=b_sl)):
                 ok_u = hasattr(haptic_mx4, "unpair_bolt_slot") and haptic_mx4.unpair_bolt_slot(b_sl); self._poll_devices()
         elif a_bt_unp and act == a_bt_unp:
             if self._ask_confirm(tr("Bluetooth entkoppeln"), tr("Bluetooth-Kopplung für „{m}“ ({mac}) wirklich entfernen?").format(m=dev["name"], mac=bt_mac)):

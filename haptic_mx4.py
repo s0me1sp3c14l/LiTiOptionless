@@ -104,7 +104,7 @@ def get_bolt_dongle_info():
         except Exception: pass
         finally: os.close(fd)
     uid = f"046D:C548#{ser}" if ser else "046D:C548"
-    return {"connected": True, "uid": uid, "serial": ser, "vid_pid": "046D:C548", "product": "Logi Bolt USB Receiver", "slots": ports}
+    return {"connected": True, "uid": uid, "serial": ser, "vid_pid": "046D:C548", "product": "Bolt USB Receiver", "slots": ports}
 
 def unpair_bolt_slot(slot_idx):
     sl = int(slot_idx)

@@ -22,7 +22,7 @@ def run_bolt_pair(status_cb):
     fd, hp = open_bolt_fd()
     try:
         if fd is None:
-            status_cb("⚠ Konnte Logi Bolt Port nicht öffnen.")
+            status_cb("⚠ Konnte Bolt USB Port nicht öffnen.")
             return
         os.write(fd, bytes.fromhex("10ff8000000900"))
         time.sleep(0.05)
@@ -86,11 +86,11 @@ def run_bolt_pair(status_cb):
                         d_nm = next((x["name"] for x in inf.get("slots", []) if x.get("slot") == int(sl, 16) and x.get("name")), "MX-Gerät")
                     except Exception: pass
                     add_bolt_device(d_nm)
-                    status_cb(f"✅ {d_nm} erfolgreich auf Slot {sl} mit Logi Bolt gekoppelt!")
+                    status_cb(f"✅ {d_nm} erfolgreich auf Slot {sl} mit Bolt USB gekoppelt!")
                     return
                 elif st.startswith("02"):
                     paired = False
-                    status_cb(f"⚠ Pairing abgebrochen ({st}) – bitte nochmal auf «Mit Logi Bolt koppeln» klicken.")
+                    status_cb(f"⚠ Pairing abgebrochen ({st}) – bitte nochmal auf «Mit Bolt USB koppeln» klicken.")
                     return
         status_cb("⏱ Zeit abgelaufen – bitte nochmal versuchen.")
     finally:

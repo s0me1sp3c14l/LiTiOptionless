@@ -205,7 +205,7 @@ def _resolve_bubble_state(item):
     return (ico, scol, str(st.get("badge", "") or ""))
 
 def _draw_bubble_badge(p, bx, by, rb, badge):
-    if not badge: return
+    return
     p.save(); p.setFont(QFont("Sans", 7, QFont.Weight.Bold))
     bw = max(22.0, len(badge) * 5.8 + 8.0); bh = 14.0
     rx, ry = bx + rb * 0.35 - bw * 0.5, by - rb * 0.82

@@ -1000,9 +1000,7 @@ class OrbitRingOverlay(QWidget):
         pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
         self.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         self.setMouseTracking(True)
-        outer = QRegion(8, 8, 424, 424, QRegion.RegionType.Ellipse)
-        inner = QRegion(174, 174, 92, 92, QRegion.RegionType.Ellipse)
-        self.setMask(outer.subtracted(inner))
+        self.clearMask()
         self._born = time.monotonic()
         def _on_ext_click(x, y, btn, pr):
             if getattr(self, "_pinned", False): return
@@ -1436,7 +1434,7 @@ class OrbitRingOverlay(QWidget):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear); p.fillRect(self.rect(), Qt.GlobalColor.transparent); p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         th = _orbit_theme(self.use_sys_color, self.custom_color); asc = th["bub_act"].alpha() / 255.0
-        ring = QPainterPath(); ring.addEllipse(QPointF(220, 220), 186, 186)
+        ring = QPainterPath(); ring.addEllipse(QPointF(220, 220), 192, 192)
         hole = QPainterPath(); hole.addEllipse(QPointF(220, 220), 104, 104)
         p.setPen(QPen(th["ring_pen"], 2)); p.setBrush(QBrush(QColor(18, 15, 25, int(218 * max(0.35, asc)))))
         p.drawPath(ring.subtracted(hole))

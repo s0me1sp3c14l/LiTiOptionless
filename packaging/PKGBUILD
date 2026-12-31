@@ -1,0 +1,46 @@
+# Maintainer: s0me1sp3c14l
+pkgname=litioptionless
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Native PyQt6 configurator and low-latency HID++ daemon for Logitech MX Master mice on Linux"
+arch=('x86_64')
+url="https://github.coms0me1sp3c14l/LiTiOptionless"
+license=('MIT')
+depends=(
+  'python'
+  'python-pyqt6'
+  'python-evdev'
+  'python-pynput'
+  'python-gobject'
+  'at-spi2-core'
+  'logiops'
+)
+source=("$pkgname-$pkgver.tar.gz::https://github.coms0me1sp3c14l/LiTiOptionless/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "$srcdir/LiTiOptionless-$pkgver"
+  install -dm755 "$pkgdir/opt/LiTiOptionless"
+  cp -a *.py *.svg *.png *.json *.sh LICENSE README.md SPEZIAL_BUBBLES_GUIDE.md locales plugins "$pkgdir/opt/LiTiOptionless/"
+  chmod +x "$pkgdir/opt/LiTiOptionless/start.sh" "$pkgdir/opt/LiTiOptionless/install.sh"
+
+  install -dm755 "$pkgdir/usr/bin"
+  printf '#!/bin/sh\nexec /opt/LiTiOptionless/start.sh "$@"\n' > "$pkgdir/usr/bin/litioptionless"
+  chmod 755 "$pkgdir/usr/bin/litioptionless"
+
+  install -Dm644 litio-icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/litioptionless.svg"
+  install -Dm644 litio-icon.png "$pkgdir/usr/share/pixmaps/litioptionless.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+  install -dm755 "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/litioptionless.desktop" << 'DESK'
+[Desktop Entry]
+Name=LiTiOptionless
+Comment=Wireless MX Master Suite & Live Orbit for Linux
+Exec=/opt/LiTiOptionless/start.sh
+Icon=litioptionless
+Terminal=false
+Type=Application
+Categories=Utility;Settings;HardwareSettings;
+DESK
+}

@@ -1,4 +1,10 @@
+![LiTiOptionless Social Preview](social-preview.png)
+
 # LiTiOptionless
+
+[![Release](https://img.shields.io/badge/release-v1.0.0-8B5CF6)](https://github.coms0me1sp3c14l/LiTiOptionless/releases/tag/v1.0.0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22C55E)](LICENSE)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-38BDF8)](#quick-install-debian--ubuntu--linux-mint)
 
 Modern PyQt6 desktop configurator and low-latency background daemon for multi-button wireless mice on Linux (built on top of `logiops` / `logid`, HID++ 2.0, `evdev`, AT-SPI2, and `pynput`).
 

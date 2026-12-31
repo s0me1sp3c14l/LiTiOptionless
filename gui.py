@@ -624,6 +624,8 @@ class LitioOptionlessWindow(QMainWindow):
                 self._cache_key = None; self._base_pix = None; self._sh_pix = None
                 self.tm = QTimer(self); self.tm.timeout.connect(self._tick); self.tm.start(16)
                 threading.Thread(target=self._evdev_loop, daemon=True).start(); threading.Thread(target=self._hidraw_bt_loop, daemon=True).start()
+            def showEvent(self, e): super().showEvent(e); self.tm.start(16)
+            def hideEvent(self, e): self.tm.stop(); super().hideEvent(e)
             def cleanup(self): self._stop_ev = True; self.tm.stop()
             def _evdev_loop(self):
                 try:

@@ -1,0 +1,28 @@
+{
+  "plugin_id": "timer_alarm",
+  "name": "Timer, Stoppuhr & Alarm",
+  "version": "1.0.0",
+  "author": "LiTiO",
+  "category": "Produktivität & Zeit",
+  "description": "Zeitmessung, Countdown-Timer, Stoppuhr und Alarm direkt im Orbit mit am Bubble-Ursprung startender Donut-Skala, Outline-Zeitwahl und akustischer/visueller Alarmierung.",
+  "default_icon": "vec:power",
+  "default_label": "Timer & Zeit",
+  "primary_action": "sys_timer",
+  "actions": ["sys_timer"],
+  "default_glow": "#F59E0B",
+  "states": {
+    "idle": {"label": "Bereit", "icon": "vec:power", "color": "#F59E0B", "badge": "05:00"},
+    "running": {"label": "Läuft", "icon": "vec:play", "color": "#10B981", "badge": "04:12"},
+    "alarm": {"label": "Alarm!", "icon": "vec:bell", "color": "#EF4444", "badge": "ALARM"}
+  },
+  "click_modes": [
+    {"id": "timer_toggle", "label": "⏯️ Timer / Stoppuhr starten & pausieren"},
+    {"id": "timer_reset", "label": "🔄 Auf Standardzeit zurücksetzen"},
+    {"id": "stopwatch_lap", "label": "🏁 Zwischenzeit (Lap) nehmen"},
+    {"id": "alarm_snooze", "label": "💤 Alarm schlummern (+5 Min.)"}
+  ],
+  "functions": [
+    {"trigger": "Scrollrad / Daumenrad", "id": "time_scrub", "label": "Minuten / Sekunden entlang der Bubble-Outline einstellen"},
+    {"trigger": "Donut-Skala", "id": "donut_scale", "label": "Fortschritts- & Zeit-Skala ab Ursprungswinkel der Bubble"}
+  ]
+}

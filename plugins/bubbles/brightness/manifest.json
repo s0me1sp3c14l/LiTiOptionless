@@ -1,0 +1,18 @@
+{
+  "plugin_id": "brightness",
+  "name": "Bildschirmhelligkeit",
+  "version": "1.0.0",
+  "author": "LiTiO",
+  "category": "System & Einstellungen",
+  "description": "Bildschirmeinstellungen öffnen per Klick, Helligkeit stufenlos per Scrollrad anpassen.",
+  "default_icon": "vec:sun",
+  "default_label": "Bildschirmhelligkeit",
+  "primary_action": "sys_display",
+  "actions": [
+    "sys_display",
+    "XF86MonBrightnessUp",
+    "XF86MonBrightnessDown"
+  ],
+  "default_glow": "#EAB308",
+  "tip": "💡 Scrollrad-Steuerung: Im Orbit auf dieser Bubble schweben & drehen regelt die Helligkeit live."
+}

@@ -1,4 +1,4 @@
-# LiTiO – Entwickler- & KI-Übergabeprompt: Eigene Spezial-Bubbles erstellen
+# LiTiOptionless – Entwickler- & KI-Übergabeprompt: Eigene Spezial-Bubbles erstellen
 
 Dieses Dokument dient als direkte Vorlage für Entwicklerinnen, Entwickler und KI-Assistenten, um neue **Spezial-Bubbles** mit eigener Klick-Aktion, Scrollrad-Funktion, Daumenrad-Achse (Thumbwheel) und visuellem Ring-Gauge für **LiTiO** zu entwickeln.
 
@@ -6,11 +6,11 @@ Dieses Dokument dient als direkte Vorlage für Entwicklerinnen, Entwickler und K
 
 ## Kopierbares Übergabeprompt
 
-> **Kontext & Architektur (LiTiO – Linux Input Tools & Orbit Overlay):**
+> **Kontext & Architektur (LiTiOptionless – Linux Input Tools & Orbit Overlay):**
 > LiTiO besteht aus drei zusammenspielenden Modulen:
 > 1. `orbit_ring.py`: Zeichnet das kreisförmige Orbit-Overlay (`OrbitRingOverlay`), verwaltet Hover-Zustände, Scrollrad-Events (`wheelEvent`), die Dial-Rotation (`_dial_deg`) sowie die visuellen Ring-Gauges (`_gauge = (kind, val, ...)`).
 > 2. `litio_daemon.py`: Führt Systembefehle aus (`execute_action`), liest/schreibt Systemwerte (PulseAudio/PipeWire `pactl`, `playerctl`, `brightnessctl`, `powerprofilesctl`, `xdotool`) und leitet Daumenrad-Impulse (`thumb_up` / `thumb_down`) bei geöffnetem Orbit an `litio_orbit.cmd` weiter.
-> 3. `gui.py`: Bietet den visuellen Orbit-Editor (`open_orbit_editor`) inklusive Farbgebungs-Overlay (`_open_sp_color`) und speichert Slot-Konfigurationen in `~/.config/litio-optionless/profiles.json`.
+> 3. `gui.py`: Bietet den visuellen Orbit-Editor (`open_orbit_editor`) inklusive Farbgebungs-Overlay (`_open_sp_color`) und speichert Slot-Konfigurationen in `~/.config/LiTiOptionless/profiles.json`.
 >
 > **Wie eine Spezial-Bubble aufgebaut ist (4 Bausteine):**
 > - **1. Klick-Aktion (`action`)**: Wird ausgelöst, wenn die Bubble im Orbit anvisiert und losgelassen oder angeklickt wird (z. B. `XF86AudioPlay` oder `XF86AudioMute`).

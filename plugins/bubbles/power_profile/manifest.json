@@ -1,0 +1,54 @@
+{
+  "plugin_id": "power_profile",
+  "name": "Energieprofil-Umschalter",
+  "version": "1.1.0",
+  "author": "LiTiO",
+  "category": "System & Einstellungen",
+  "description": "Wechselt zwischen Energiesparen (120°), Ausbalanciert (240°) und Höchstleistung (360°) per Klick oder Rast-Rad.",
+  "default_icon": "vec:bolt",
+  "default_label": "Energieprofil umschalten",
+  "primary_action": "power_profile_cycle",
+  "actions": [
+    "power_profile_cycle",
+    "sys_power"
+  ],
+  "default_glow": "#22C55E",
+  "states": {
+    "power-saver": {
+      "label": "🟢 Energiesparen (120°)",
+      "icon": "vec:bolt",
+      "color": "#22C55E",
+      "badge": "ECO"
+    },
+    "balanced": {
+      "label": "🟡 Ausgewogen (240°)",
+      "icon": "vec:bolt",
+      "color": "#EAB308",
+      "badge": "BAL"
+    },
+    "performance": {
+      "label": "🔴 Leistung (360°)",
+      "icon": "vec:bolt",
+      "color": "#EF4444",
+      "badge": "MAX"
+    }
+  },
+  "tip": "💡 Scrollrad-Steuerung: Jede Raststufe schaltet das Energieprofil im Donut-Gauge um 120° (1/3) weiter oder zurück.",
+  "context_menu": [
+    {
+      "id": "power-saver",
+      "label": "🟢 Energiesparen",
+      "cmd": "powerprofilesctl set power-saver"
+    },
+    {
+      "id": "balanced",
+      "label": "🟡 Ausbalanciert",
+      "cmd": "powerprofilesctl set balanced"
+    },
+    {
+      "id": "performance",
+      "label": "🔴 Höchstleistung",
+      "cmd": "powerprofilesctl set performance"
+    }
+  ]
+}

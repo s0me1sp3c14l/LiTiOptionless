@@ -1,0 +1,18 @@
+{
+  "plugin_id": "mic_vol",
+  "name": "Mikrofon-Pegel & Mute",
+  "version": "1.0.0",
+  "author": "LiTiO",
+  "category": "Audio & Medien",
+  "description": "Mikrofon stummschalten per Klick, Eingangspegel live per Scrollrad regeln.",
+  "default_icon": "vec:mic",
+  "default_label": "Mikrofon",
+  "primary_action": "mic_mute",
+  "actions": [
+    "mic_mute",
+    "mic_vol_up",
+    "mic_vol_down"
+  ],
+  "default_glow": "#0EA5E9",
+  "tip": "💡 Scrollrad-Steuerung: Im Orbit auf dieser Bubble schweben & drehen regelt den Mikrofon-Pegel live."
+}

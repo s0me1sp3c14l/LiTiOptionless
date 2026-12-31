@@ -1,0 +1,51 @@
+{
+  "plugin_id": "audio_vol",
+  "name": "Audio & Overdrive-Lautstärke",
+  "version": "1.0.0",
+  "author": "LiTiO",
+  "category": "Audio & Medien",
+  "description": "Stumm schalten per Klick, Lautstärke & Overdrive (>100 %) per Mausrad steuern.",
+  "default_icon": "vec:speaker",
+  "default_label": "Audio",
+  "primary_action": "sys_sound",
+  "actions": [
+    "sys_sound",
+    "XF86AudioMute",
+    "XF86AudioRaiseVolume",
+    "XF86AudioLowerVolume",
+    "fine_vol_up",
+    "fine_vol_down"
+  ],
+  "default_glow": "#A855F7",
+  "tip": "💡 Scrollrad-Steuerung: Im Orbit auf dieser Bubble schweben & drehen regelt die Lautstärke live.",
+  "states": {
+    "normal": {
+      "label": "Normal",
+      "icon": "vec:volume",
+      "color": "#A855F7",
+      "badge": "64%"
+    },
+    "overdrive": {
+      "label": "Vol. Overdrive",
+      "icon": "vec:volume",
+      "color": "#F59E0B",
+      "badge": "120%"
+    },
+    "muted": {
+      "label": "Stumm",
+      "icon": "vec:mute",
+      "color": "#EF4444",
+      "badge": "MUTE"
+    }
+  },
+  "click_modes": [
+    {
+      "id": "mute_toggle",
+      "label": "🔇 Audio Stummschalten (Mute)"
+    },
+    {
+      "id": "open_mixer",
+      "label": "🎚️ Audio-Mixer öffnen"
+    }
+  ]
+}

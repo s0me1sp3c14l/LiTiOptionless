@@ -1,4 +1,4 @@
-# Litio Optionless
+# LiTiOptionless
 
 Modern PyQt6 desktop configurator and low-latency background daemon for multi-button wireless mice on Linux (built on top of `logiops` / `logid`, HID++ 2.0, `evdev`, AT-SPI2, and `pynput`).
 
@@ -16,13 +16,13 @@ Modern PyQt6 desktop configurator and low-latency background daemon for multi-bu
 
 ## Quick Install (Debian / Ubuntu / Linux Mint)
 ```bash
-git clone https://github.com/s0me1sp3c14l/litio-optionless.git
-cd litio-optionless
+git clone https://github.com/s0me1sp3c14l/LiTiOptionless.git
+cd LiTiOptionless
 ./install.sh
 ```
 
 ## Disclaimer
-Litio Optionless is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Logitech International S.A. All product names and trademarks belong to their respective owners.
+LiTiOptionless is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Logitech International S.A. All product names and trademarks belong to their respective owners.
 
 ## Eigene Spezial-Bubbles entwickeln
 Eine Vorlage und Architektur-Übersicht für eigene Spezial-Bubbles (Klick + Scrollrad + Daumenrad + Gauge) findest du in [SPEZIAL_BUBBLES_GUIDE.md](SPEZIAL_BUBBLES_GUIDE.md).

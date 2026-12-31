@@ -520,7 +520,7 @@ class LitioOptionlessWindow(QMainWindow):
     cfg_disk_updated = pyqtSignal()
     def __init__(self):
         super().__init__(); ensure_daemon_running()
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window); self.setWindowTitle("LiTiO"); self.setWindowIcon(QIcon(os.path.join(APP_DIR, "litio-icon.svg"))); self.setFixedSize(1080, 734)
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window); self.setWindowTitle("LiTiOptionless"); self.setWindowIcon(QIcon(os.path.join(APP_DIR, "litio-icon.svg"))); self.setFixedSize(1080, 734)
         self.devices = json.load(open(DEVICES_FILE, encoding="utf-8")) if os.path.exists(DEVICES_FILE) else {"MX Master 3S": {"logid_name": "MX Master 3S", "cids": {"gesture": "0xc3", "back": "0x53", "forward": "0x56", "middle": "0x52", "mode_shift": "0xd7"}}}
         os.makedirs(CONFIG_DIR, exist_ok=True); ensure_config()
         self.config = json.load(open(PROFILES_FILE, encoding="utf-8")) if os.path.exists(PROFILES_FILE) else {"language": "de", "profiles": {"Global (Standard)": {"buttons": {}}}}
@@ -2236,7 +2236,7 @@ class LitioOptionlessWindow(QMainWindow):
         QTimer.singleShot(450, ensure_daemon_running)
         QTimer.singleShot(650, lambda t=thr: haptic_mx4.queue_smartshift_cmd("apply", True, t)); self.show_toast(tr("✓ Gespeichert! Profile aktiv"))
     def setup_tray(self):
-        self.tray = QSystemTrayIcon(QIcon(os.path.join(APP_DIR, "litio-icon.svg")), self); self.tray.setToolTip("LiTiO"); m = QMenu(); m.addAction(tr("Öffnen"), self.showNormal); m.addAction(tr("Beenden"), QApplication.instance().quit); self.tray.setContextMenu(m)
+        self.tray = QSystemTrayIcon(QIcon(os.path.join(APP_DIR, "litio-icon.svg")), self); self.tray.setToolTip("LiTiOptionless"); m = QMenu(); m.addAction(tr("Öffnen"), self.showNormal); m.addAction(tr("Beenden"), QApplication.instance().quit); self.tray.setContextMenu(m)
         self.tray.activated.connect(lambda r: (self.showNormal(), self._center_on_screen(), self.raise_(), self.activateWindow()) if r in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick) else None)
         self.tray.show()
     def _center_on_screen(self):
@@ -2314,5 +2314,6 @@ if __name__ == "__main__":
         except Exception:
             pass
         sys.exit(0)
-    if "--minimized" not in sys.argv: w.show(); w._center_on_screen()
+    if "--minimized" not in sys.argv and "--tray" not in sys.argv: w.show(); w._center_on_screen()
+    else: w.hide()
     sys.exit(app.exec())

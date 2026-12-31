@@ -1,0 +1,154 @@
+{
+  "plugin_id": "media_seek",
+  "name": "Media Control",
+  "version": "3.0.0",
+  "author": "LiTiO",
+  "category": "Audio & Medien",
+  "description": "Multifunktionale Media-Bubble mit schaltbaren Primärfunktionen (Play/Pause/Stopp, Volume/Overdrive, Medienquelle), mittiger Waveform-Darstellung und unabhängigem Außenring (Spulen, Track-Skip, Balance L/R).",
+  "default_icon": "vec:play",
+  "default_label": "Media Control",
+  "primary_action": "sys_media",
+  "actions": [
+    "sys_media",
+    "media_seek_fwd",
+    "media_seek_back"
+  ],
+  "default_glow": "#06B6D4",
+  "modes": [
+    {
+      "id": "playback",
+      "label": "⏯️ Playback (Play/Pause/Stopp)",
+      "states": {
+        "playing": {
+          "label": "Play",
+          "icon": "vec:pause",
+          "color": "#06B6D4",
+          "badge": "PLAY"
+        },
+        "paused": {
+          "label": "Pause",
+          "icon": "vec:play",
+          "color": "#A855F7",
+          "badge": "PAUSE"
+        },
+        "stopped": {
+          "label": "Stopp",
+          "icon": "vec:mute",
+          "color": "#64748B",
+          "badge": "STOP"
+        }
+      }
+    },
+    {
+      "id": "volume",
+      "label": "🔊 Lautstärke & Mute",
+      "states": {
+        "normal": {
+          "label": "Normal",
+          "icon": "vec:volume",
+          "color": "#A855F7",
+          "badge": "64%"
+        },
+        "overdrive": {
+          "label": "Vol. Overdrive",
+          "icon": "vec:volume",
+          "color": "#F59E0B",
+          "badge": "120%"
+        },
+        "muted": {
+          "label": "Stumm",
+          "icon": "vec:mute",
+          "color": "#EF4444",
+          "badge": "MUTE"
+        }
+      }
+    },
+    {
+      "id": "source",
+      "label": "🎯 Medienquelle / App",
+      "states": {
+        "auto": {
+          "label": "Aktiver Player",
+          "icon": "vec:headphones",
+          "color": "#38BDF8",
+          "badge": "AUTO"
+        },
+        "spotify": {
+          "label": "Spotify",
+          "icon": "vec:waveform",
+          "color": "#22C55E",
+          "badge": "SPOT"
+        },
+        "browser": {
+          "label": "Browser",
+          "icon": "vec:globe",
+          "color": "#F97316",
+          "badge": "WEB"
+        }
+      }
+    }
+  ],
+  "states": {
+    "playing": {
+      "label": "Play",
+      "icon": "vec:pause",
+      "color": "#06B6D4",
+      "badge": "PLAY"
+    },
+    "paused": {
+      "label": "Pause",
+      "icon": "vec:play",
+      "color": "#A855F7",
+      "badge": "PAUSE"
+    },
+    "stopped": {
+      "label": "Stopp",
+      "icon": "vec:mute",
+      "color": "#64748B",
+      "badge": "STOP"
+    }
+  },
+  "click_modes": [
+    {
+      "id": "play_pause",
+      "label": "⏯️ Play / Pause umschalten"
+    },
+    {
+      "id": "stop_media",
+      "label": "⏹️ Wiedergabe stoppen"
+    },
+    {
+      "id": "mute_toggle",
+      "label": "🔇 Audio Stummschalten (Mute)"
+    },
+    {
+      "id": "next_track",
+      "label": "⏭️ Nächster Titel"
+    },
+    {
+      "id": "prev_track",
+      "label": "⏮️ Vorheriger Titel"
+    },
+    {
+      "id": "switch_source",
+      "label": "🎯 Nächste Medienquelle / App"
+    }
+  ],
+  "functions": [
+    {
+      "trigger": "Primär-Modi",
+      "id": "modes",
+      "label": "Playback, Lautstärke & Medienquelle per Klick durchschaltbar"
+    },
+    {
+      "trigger": "Mitte-Darstellung",
+      "id": "waveform",
+      "label": "Zustands-Icon, Audio-Waveform oder beides kombiniert"
+    },
+    {
+      "trigger": "Äußerer Ring",
+      "id": "outer_ring",
+      "label": "Spulen (Seek-Arcs), Track-Skip, Balance L/R oder Volume-Gauge"
+    }
+  ]
+}

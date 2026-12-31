@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
-APP_DIR="${APP_DIR:-/opt/litio-optionless}"
+APP_DIR="${APP_DIR:-/opt/LiTiOptionless}"
 if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update
     sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtsvg python3-evdev python3-pynput xdotool x11-utils playerctl brightnessctl
@@ -25,16 +25,16 @@ printf 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", 
 sudo udevadm control --reload-rules 2>/dev/null || true
 sudo udevadm trigger 2>/dev/null || true
 sudo mkdir -p /usr/share/icons/hicolor/scalable/apps /usr/share/icons/hicolor/256x256/apps
-sudo cp "$APP_DIR/litio-icon.svg" /usr/share/icons/hicolor/scalable/apps/litio-optionless.svg
-sudo cp "$APP_DIR/litio-icon.png" /usr/share/icons/hicolor/256x256/apps/litio-optionless.png
+sudo cp "$APP_DIR/litio-icon.svg" /usr/share/icons/hicolor/scalable/apps/LiTiOptionless.svg
+sudo cp "$APP_DIR/litio-icon.png" /usr/share/icons/hicolor/256x256/apps/LiTiOptionless.png
 sudo gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
 mkdir -p ~/.local/share/applications
-cat << 'DESKTOP' > ~/.local/share/applications/litio-optionless.desktop
+cat << 'DESKTOP' > ~/.local/share/applications/LiTiOptionless.desktop
 [Desktop Entry]
-Name=Litio Optionless
+Name=LiTiOptionless
 Comment=Linux Mouse & Gesture Configuration Tool
 Exec=/usr/local/bin/litio
-Icon=litio-optionless
+Icon=LiTiOptionless
 Terminal=false
 Type=Application
 Categories=Settings;HardwareSettings;

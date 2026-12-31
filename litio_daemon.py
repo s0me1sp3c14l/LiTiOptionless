@@ -250,20 +250,41 @@ def execute_action(sc, step=3, pressed=True, show_osd=True, slot="", dev_name=""
     if sc == "smartshift_toggle" and pressed:
         haptic_mx4.queue_smartshift_cmd("toggle"); return
     if sc == "orbit_ring":
-
         pid_f, cmd_f, vis_f = os.path.join(_RT, "litio_orbit.pid"), os.path.join(_RT, "litio_orbit.cmd"), os.path.join(_RT, "litio_orbit.vis")
+        def _spawn_orbit_daemon():
+            for fp in (pid_f, vis_f):
+                try: os.remove(fp)
+                except Exception: pass
+            env_o = dict(os.environ)
+            env_o.setdefault("DISPLAY", ":0")
+            subprocess.Popen([sys.executable, "-O", os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbit_ring.py"), "--daemon"],
+                             start_new_session=True, close_fds=True, env=env_o,
+                             stderr=open(os.path.join(_RT, "litio_orbit.log"), "w"))
         alive = False
         if os.path.exists(pid_f):
             try: os.kill(int(open(pid_f).read().strip()), 0); alive = True
             except Exception: pass
         if not alive:
-            subprocess.Popen([sys.executable, "-O", os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbit_ring.py"), "--daemon"], close_fds=True, stderr=open(os.path.join(_RT, "litio_orbit.log"), "w"))
+            _spawn_orbit_daemon()
         if pressed:
             prev_slot = open(vis_f).read().strip().partition("@")[0] if os.path.exists(vis_f) else ""
             tok = f"{slot or 'default'}|{dev_name}" if dev_name else (slot or "default")
             if os.path.exists(vis_f) and prev_slot == tok:
                 open(cmd_f, "w").write("__HIDE__"); return
             open(cmd_f, "w").write(tok)
+            if alive:
+                def _watchdog_orbit(t_send=tok, p_old=pid_f, c_old=cmd_f):
+                    time.sleep(0.18)
+                    if os.path.exists(c_old):
+                        try:
+                            if os.path.exists(p_old):
+                                os.kill(int(open(p_old).read().strip()), 9)
+                        except Exception: pass
+                        _spawn_orbit_daemon()
+                        time.sleep(0.25)
+                        try: open(c_old, "w").write(t_send)
+                        except Exception: pass
+                threading.Thread(target=_watchdog_orbit, daemon=True).start()
         return
     if sc in HOLD_MAP:
         KB.press(HOLD_MAP[sc]) if pressed else KB.release(HOLD_MAP[sc]); return
@@ -495,6 +516,39 @@ def _watch_suspend(lock_fh):
             except Exception: pass
             os.execv(sys.executable, [sys.executable, "-u"] + sys.argv)
         prev_diff = cur_diff
+
+
+def _watch_system_resume():
+    import shutil
+    if not shutil.which("dbus-monitor"): return
+    while True:
+        try:
+            proc = subprocess.Popen(
+                ["dbus-monitor", "--system", "type='signal',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
+            )
+            for line in proc.stdout:
+                if "boolean false" in line:
+                    time.sleep(0.8)
+                    pid_f = os.path.join(_RT, "litio_orbit.pid")
+                    for fp in (os.path.join(_RT, "litio_orbit.vis"), os.path.join(_RT, "litio_orbit.cmd")):
+                        try: os.remove(fp)
+                        except Exception: pass
+                    try:
+                        if os.path.exists(pid_f):
+                            os.kill(int(open(pid_f).read().strip()), 15)
+                            time.sleep(0.15)
+                    except Exception: pass
+                    try: os.remove(pid_f)
+                    except Exception: pass
+                    env_o = dict(os.environ); env_o.setdefault("DISPLAY", ":0")
+                    subprocess.Popen([sys.executable, "-O", os.path.join(os.path.dirname(os.path.abspath(__file__)), "orbit_ring.py"), "--daemon"],
+                                     start_new_session=True, close_fds=True, env=env_o,
+                                     stderr=open(os.path.join(_RT, "litio_orbit.log"), "w"))
+        except Exception:
+            time.sleep(3.0)
+
+threading.Thread(target=_watch_system_resume, daemon=True).start()
 
 if __name__ == "__main__":
     import fcntl; _lk = open(os.path.join(_RT, "litio_daemon.lock"), "w")

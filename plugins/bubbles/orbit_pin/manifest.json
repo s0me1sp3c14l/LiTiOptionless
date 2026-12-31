@@ -1,0 +1,16 @@
+{
+  "plugin_id": "orbit_pin",
+  "name": "Orbit anheften (Pin & Verschieben)",
+  "version": "1.0.0",
+  "author": "LiTiO",
+  "category": "LiTiO Spezial",
+  "description": "Heftet den aktiven Orbit frei verschiebbar auf dem Bildschirm an, während weitere Orbits parallel laufen.",
+  "default_icon": "vec:pin",
+  "default_label": "Orbit anheften (Pin & Verschieben)",
+  "primary_action": "orbit_pin",
+  "actions": [
+    "orbit_pin"
+  ],
+  "default_glow": "#F59E0B",
+  "tip": "💡 Klick heftet den Orbit an: Er lässt sich frei verschieben und bleibt beim Auslösen von Bubbles offen."
+}

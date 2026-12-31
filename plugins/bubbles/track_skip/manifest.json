@@ -1,0 +1,19 @@
+{
+  "plugin_id": "track_skip",
+  "name": "Track Vor/Zurück (Rast-Rad)",
+  "version": "1.2.0",
+  "author": "LiTiO",
+  "category": "Audio & Medien",
+  "description": "Springt mit festgestellter Scrollrad-Rastung einen Titel vor oder zurück; Daumenrad optional für Spulen oder Audio-Balance.",
+  "default_icon": "vec:next",
+  "default_label": "Track Vor/Zurück",
+  "primary_action": "sys_track_skip",
+  "actions": ["sys_track_skip"],
+  "default_glow": "#06B6D4",
+  "context_menu": [
+    {"id": "next", "label": "⏭️ Nächster Titel", "cmd": "playerctl next"},
+    {"id": "prev", "label": "⏮️ Vorheriger Titel", "cmd": "playerctl previous"},
+    {"id": "play_pause", "label": "⏯️ Play / Pause", "cmd": "playerctl play-pause"}
+  ],
+  "tip": "💡 Rast-Rad & Daumenrad: Scrollrad-Raste springt Titel vor/zurück; Daumenrad regelt optional Spulen oder Audio-Balance L/R."
+}

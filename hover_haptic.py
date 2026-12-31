@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 import os, json, time, subprocess, threading
 from pynput import mouse
-import gi
-gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi
+try:
+    import gi
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi
+except Exception:
+    Atspi = None
 import haptic_mx4
 
 PROFILES_FILE = os.path.expanduser("~/.config/litio-optionless/profiles.json")

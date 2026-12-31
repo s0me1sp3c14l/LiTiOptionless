@@ -2242,7 +2242,7 @@ class LitioOptionlessWindow(QMainWindow):
         self.tray.activated.connect(lambda r: (self.showNormal(), self._center_on_screen(), self.raise_(), self.activateWindow()) if r in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick) else None)
         self.tray.show()
     def _center_on_screen(self):
-        scr = QApplication.primaryScreen()
+        scr = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
         if scr:
             fg = self.frameGeometry(); fg.moveCenter(scr.availableGeometry().center()); self.move(fg.topLeft())
     def closeEvent(self, ev):

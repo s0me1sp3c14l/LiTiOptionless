@@ -997,7 +997,7 @@ class OrbitRingOverlay(QWidget):
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool | Qt.WindowType.X11BypassWindowManagerHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground); self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating); self.setAttribute(Qt.WidgetAttribute.WA_X11DoNotAcceptFocus)
         self.setFixedSize(440, 440)
-        pos = QCursor.pos(); scr = QApplication.primaryScreen().availableGeometry()
+        pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
         self.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         self.setMouseTracking(True)
         outer = QRegion(8, 8, 424, 424, QRegion.RegionType.Ellipse)
@@ -1792,7 +1792,7 @@ if __name__ == "__main__":
         _next_tag = s_name or "default"
         _restored_deg = _saved_dial.get(_next_tag, 0.0)
         w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = _restored_deg; w._dial_target = _restored_deg; w._pinned = False; w._vis_tag = _next_tag; w._last_cpos = None
-        pos = QCursor.pos(); scr = QApplication.primaryScreen().availableGeometry()
+        pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
         w.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         if w.center_act: litio_daemon.execute_action(w.center_act, 3, True); w._c_held = True
         w.update(); w.show(); w.raise_()

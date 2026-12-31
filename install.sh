@@ -4,7 +4,7 @@ SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="${APP_DIR:-/opt/LiTiOptionless}"
 if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update
-    sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtsvg python3-evdev python3-pynput xdotool x11-utils playerctl brightnessctl
+    sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtsvg python3-evdev python3-pynput python3-gi gir1.2-atspi-2.0 libnotify-bin xdotool x11-utils playerctl brightnessctl
     sudo apt-get install -y logid 2>/dev/null || sudo apt-get install -y logiops 2>/dev/null || echo "Hinweis: logid/logiops nicht in apt gefunden (MX Master 4 Bridge läuft nativ)."
 elif command -v dnf >/dev/null 2>&1; then
     sudo dnf install -y python3-pyqt6 python3-evdev python3-pynput xdotool xprop playerctl brightnessctl
@@ -21,9 +21,10 @@ if [ "$SRC_DIR" != "$APP_DIR" ]; then
 fi
 sudo chmod +x "$APP_DIR/gui.py" "$APP_DIR/litio_daemon.py" "$APP_DIR/start.sh" "$APP_DIR/orbit_ring.py"
 sudo ln -sf "$APP_DIR/start.sh" /usr/local/bin/litio
-printf 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B042", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c52b", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B019", TAG+="uaccess"\n' | sudo tee /etc/udev/rules.d/99-litio-bolt.rules >/dev/null
+printf 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B042", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c52b", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B019", TAG+="uaccess"\nKERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"\n' | sudo tee /etc/udev/rules.d/99-litio-bolt.rules >/dev/null
 sudo udevadm control --reload-rules 2>/dev/null || true
 sudo udevadm trigger 2>/dev/null || true
+sudo usermod -aG input "$USER" 2>/dev/null || true
 sudo mkdir -p /usr/share/icons/hicolor/scalable/apps /usr/share/icons/hicolor/256x256/apps
 sudo cp "$APP_DIR/litio-icon.svg" /usr/share/icons/hicolor/scalable/apps/LiTiOptionless.svg
 sudo cp "$APP_DIR/litio-icon.png" /usr/share/icons/hicolor/256x256/apps/LiTiOptionless.png

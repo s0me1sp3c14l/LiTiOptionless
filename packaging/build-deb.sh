@@ -48,13 +48,32 @@ Priority: optional
 Architecture: ${ARCH}
 Maintainer: s0me1sp3c14l <s0me1sp3c14l@https://github.com>
 Homepage: https://github.coms0me1sp3c14l/LiTiOptionless
-Depends: python3, python3-pyqt6, python3-evdev, python3-pynput, python3-gi, gir1.2-atspi-2.0
+Depends: python3, python3-pyqt6, python3-pyqt6.qtsvg, python3-evdev, python3-pynput, python3-gi, gir1.2-atspi-2.0, libnotify-bin, xdotool, x11-utils, playerctl, brightnessctl
 Recommends: logiops
 Description: Native PyQt6 configurator and low-latency HID++ daemon for Logitech MX Master mice
  LiTiOptionless provides interactive button mapping, SmartShift tuning,
  MX Master 4 haptics, and a modular 8-slot Bubble Orbit for Linux.
 EOF
 
+mkdir -p "$PKG_DIR/etc/udev/rules.d"
+ln -sf /usr/bin/litioptionless "$PKG_DIR/usr/bin/litio"
+cat > "$PKG_DIR/etc/udev/rules.d/99-litio-bolt.rules" << 'UDEVEOF'
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B042", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c52b", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B019", TAG+="uaccess"
+KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"
+UDEVEOF
+cat > "$PKG_DIR/DEBIAN/postinst" << 'POSTEOF'
+#!/usr/bin/env bash
+set -e
+udevadm control --reload-rules 2>/dev/null || true
+udevadm trigger 2>/dev/null || true
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    usermod -aG input "$SUDO_USER" 2>/dev/null || true
+fi
+POSTEOF
+chmod 755 "$PKG_DIR/DEBIAN/postinst"
 OUT_DEB="$ROOT_DIR/${PKG_NAME}_${VERSION}_${ARCH}.deb"
 dpkg-deb --build --root-owner-group "$PKG_DIR" "$OUT_DEB"
 rm -rf "$BUILD_DIR"

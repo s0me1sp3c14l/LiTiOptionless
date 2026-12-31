@@ -1033,7 +1033,7 @@ class LitioOptionlessWindow(QMainWindow):
         row = QHBoxLayout(); row.addStretch()
         bn = QPushButton(tr("Nein")); bn.setObjectName("SecondaryBtn"); bn.clicked.connect(lambda: (res.update(ok=False), loop.quit())); row.addWidget(bn)
         by = QPushButton(tr("Ja")); by.setObjectName("AccentBtn"); by.clicked.connect(lambda: (res.update(ok=True), loop.quit())); row.addWidget(by)
-        vl.addLayout(row); ov.show(); ov.raise_(); loop.exec(); ov.accept()
+        vl.addLayout(row); ov.show(); ov.raise_(); loop.exec(); ov.hide(); ov.deleteLater()
         return res["ok"]
     def _ask_text(self, title, text, default=""):
         loop = QEventLoop(self); res = {"ok": False, "val": default}
@@ -1047,7 +1047,7 @@ class LitioOptionlessWindow(QMainWindow):
         row = QHBoxLayout(); row.addStretch()
         bn = QPushButton(tr("Abbrechen")); bn.setObjectName("SecondaryBtn"); bn.clicked.connect(loop.quit); row.addWidget(bn)
         by = QPushButton(tr("OK")); by.setObjectName("AccentBtn"); by.clicked.connect(lambda: (res.update(ok=True, val=ed.text()), loop.quit())); row.addWidget(by)
-        vl.addLayout(row); ov.show(); ov.raise_(); ed.setFocus(); loop.exec(); ov.accept()
+        vl.addLayout(row); ov.show(); ov.raise_(); ed.setFocus(); loop.exec(); ov.hide(); ov.deleteLater()
         return res["val"], res["ok"]
     def _ask_item(self, title, text, items, idx=0):
         loop = QEventLoop(self); res = {"ok": False, "val": items[idx] if items else ""}
@@ -1061,7 +1061,7 @@ class LitioOptionlessWindow(QMainWindow):
         row = QHBoxLayout(); row.addStretch()
         bn = QPushButton(tr("Abbrechen")); bn.setObjectName("SecondaryBtn"); bn.clicked.connect(loop.quit); row.addWidget(bn)
         by = QPushButton(tr("OK")); by.setObjectName("AccentBtn"); by.clicked.connect(lambda: (res.update(ok=True, val=cb.currentText()), loop.quit())); row.addWidget(by)
-        vl.addLayout(row); ov.show(); ov.raise_(); cb.setFocus(); loop.exec(); ov.accept()
+        vl.addLayout(row); ov.show(); ov.raise_(); cb.setFocus(); loop.exec(); ov.hide(); ov.deleteLater()
         return res["val"], res["ok"]
     def _rename_device(self, dev):
         uid = dev.get("uid", dev["name"]); aliases = self.config.setdefault("device_aliases", {}); menu = QMenu(self)
@@ -1195,7 +1195,7 @@ class LitioOptionlessWindow(QMainWindow):
                     b_cpy = QPushButton(tr("📥 Übernehmen...")); b_cpy.setObjectName("SecondaryBtn"); b_cpy.clicked.connect(lambda: (choice.update(mode="cpy"), loop.quit())); row.addWidget(b_cpy)
                 b_emp = QPushButton(tr("🧹 Start from Scratch")); b_emp.setStyleSheet("padding: 8px 12px;"); b_emp.setObjectName("SecondaryBtn"); b_emp.clicked.connect(lambda: (choice.update(mode="emp"), loop.quit())); row.addWidget(b_emp)
                 b_can = QPushButton(tr("Abbrechen")); b_can.setObjectName("SecondaryBtn"); b_can.clicked.connect(loop.quit); row.addWidget(b_can)
-                vl.addLayout(row); ov.show(); ov.raise_(); loop.exec(); ov.accept()
+                vl.addLayout(row); ov.show(); ov.raise_(); loop.exec(); ov.hide(); ov.deleteLater()
                 if not choice["mode"]: return False
                 if choice["mode"] == "cpy":
                     src_u, ok = self._ask_item(tr("Hardwareprofil übernehmen"), tr("Quell-Gerät wählen:"), existing, 0)

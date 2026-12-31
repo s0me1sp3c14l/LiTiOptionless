@@ -1802,12 +1802,18 @@ class LitioOptionlessWindow(QMainWindow):
         crow.addWidget(ce_cb); crow.addWidget(ce); dl_box.addLayout(crow)
         def _get_style(pn):
             pd = self.config["profiles"].get(pn, {}); gp = self.config["profiles"].get("Global (Standard)", {})
-            st = pd.get("orbit_styles", {}).get(slot_k) or gp.get("orbit_styles", {}).get(slot_k) or {}
+            st = (pd.get("orbit_styles") or {}).get(slot_k) or (gp.get("orbit_styles") or {}).get(slot_k) or {}
+            def _rb(v, d):
+                if isinstance(v, dict): v = v.get(slot_k, d)
+                return bool(v) if v is not None else d
+            def _rs(v, d):
+                if isinstance(v, dict): v = v.get(slot_k, d)
+                return str(v) if isinstance(v, str) else d
             return {
-                "show_labels": st.get("show_labels", pd.get("orbit_show_labels", gp.get("orbit_show_labels", self.config.get("orbit_show_labels", True)))),
-                "show_osd": st.get("show_osd", pd.get("orbit_show_osd", gp.get("orbit_show_osd", self.config.get("orbit_show_osd", True)))),
-                "sys_color": st.get("sys_color", pd.get("orbit_sys_color", gp.get("orbit_sys_color", self.config.get("orbit_sys_color", False)))),
-                "custom_color": st.get("custom_color", pd.get("orbit_custom_color", gp.get("orbit_custom_color", self.config.get("orbit_custom_color", "")))),
+                "show_labels": _rb(st.get("show_labels", pd.get("orbit_show_labels", gp.get("orbit_show_labels", self.config.get("orbit_show_labels", True)))), True),
+                "show_osd": _rb(st.get("show_osd", pd.get("orbit_show_osd", gp.get("orbit_show_osd", self.config.get("orbit_show_osd", True)))), True),
+                "sys_color": _rb(st.get("sys_color", pd.get("orbit_sys_color", gp.get("orbit_sys_color", self.config.get("orbit_sys_color", False)))), False),
+                "custom_color": _rs(st.get("custom_color", pd.get("orbit_custom_color", gp.get("orbit_custom_color", self.config.get("orbit_custom_color", "")))), ""),
             }
         init_st = _get_style(op_cb.currentText())
         chk_lbl = QCheckBox(tr("Beschriftungen unter Bubbles anzeigen")); chk_lbl.setChecked(init_st["show_labels"])

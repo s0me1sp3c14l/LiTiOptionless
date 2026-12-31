@@ -4,7 +4,7 @@ SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="${APP_DIR:-/opt/LiTiOptionless}"
 if command -v apt-get >/dev/null 2>&1; then
     sudo apt-get update
-    sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtsvg python3-evdev python3-pynput python3-gi gir1.2-atspi-2.0 libnotify-bin xdotool x11-utils playerctl brightnessctl
+    sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtsvg python3-evdev python3-pynput python3-gi gir1.2-atspi-2.0 libnotify-bin fonts-noto-color-emoji xdotool x11-utils playerctl brightnessctl
     sudo apt-get install -y logid 2>/dev/null || sudo apt-get install -y logiops 2>/dev/null || echo "Hinweis: logid/logiops nicht in apt gefunden (MX Master 4 Bridge läuft nativ)."
 elif command -v dnf >/dev/null 2>&1; then
     sudo dnf install -y python3-pyqt6 python3-evdev python3-pynput xdotool xprop playerctl brightnessctl

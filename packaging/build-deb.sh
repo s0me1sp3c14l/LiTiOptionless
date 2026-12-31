@@ -48,7 +48,7 @@ Priority: optional
 Architecture: ${ARCH}
 Maintainer: s0me1sp3c14l <s0me1sp3c14l@https://github.com>
 Homepage: https://github.coms0me1sp3c14l/LiTiOptionless
-Depends: python3, python3-pyqt6, python3-pyqt6.qtsvg, python3-evdev, python3-pynput, python3-gi, gir1.2-atspi-2.0, libnotify-bin, xdotool, x11-utils, playerctl, brightnessctl
+Depends: python3, python3-pyqt6, python3-pyqt6.qtsvg, python3-evdev, python3-pynput, python3-gi, gir1.2-atspi-2.0, libnotify-bin, fonts-noto-color-emoji, xdotool, x11-utils, playerctl, brightnessctl
 Recommends: logiops
 Description: Native PyQt6 configurator and low-latency HID++ daemon for Logitech MX Master mice
  LiTiOptionless provides interactive button mapping, SmartShift tuning,

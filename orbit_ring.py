@@ -745,7 +745,7 @@ class OrbitVisualPad(QWidget):
                 break
     def paintEvent(self, ev):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing); th = _orbit_theme(getattr(self, "use_sys_color", False), getattr(self, "custom_color", "")); asc = th["bub_act"].alpha() / 255.0
-        ring = QPainterPath(); ring.addEllipse(QPointF(220,220),192,192); hole = QPainterPath(); hole.addEllipse(QPointF(220,220),104,104)
+        ring = QPainterPath(); ring.addEllipse(QPointF(220,220),184,184); hole = QPainterPath(); hole.addEllipse(QPointF(220,220),112,112)
         p.setPen(QPen(th["ring_pen"], 1.5)); p.setBrush(QBrush(QColor(18,15,25,int(218*max(0.35,asc))))); p.drawPath(ring.subtracted(hole))
         g = getattr(self, "_gauge", None)
         if g:
@@ -1317,7 +1317,22 @@ class OrbitRingOverlay(QWidget):
         threading.Thread(target=_poll, daemon=True).start()
 
     def wheelEvent(self, ev):
+        dx = ev.angleDelta().x() or (ev.pixelDelta().x() * 8)
         dy = ev.angleDelta().y() or (ev.pixelDelta().y() * 8)
+        if dx != 0 and abs(dx) >= abs(dy):
+            hacc = getattr(self, "_hw_acc", 0)
+            if (hacc > 0 and dx < 0) or (hacc < 0 and dx > 0): hacc = 0
+            hacc += dx
+            if abs(hacc) < 80: self._hw_acc = hacc; return
+            self._hw_acc = 0
+            step_r = -1 if hacc > 0 else 1
+            nxt = ((self.hovered if 0 <= self.hovered < 8 else 0) + step_r) % 8
+            self.hovered = nxt
+            self._refresh_gauge()
+            try: haptic_mx4.trigger_haptic(0)
+            except Exception: pass
+            self.update()
+            return
         if dy == 0: return
         acc = getattr(self, "_w_acc", 0)
         if (acc > 0 and dy < 0) or (acc < 0 and dy > 0): acc = 0
@@ -1434,8 +1449,8 @@ class OrbitRingOverlay(QWidget):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear); p.fillRect(self.rect(), Qt.GlobalColor.transparent); p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         th = _orbit_theme(self.use_sys_color, self.custom_color); asc = th["bub_act"].alpha() / 255.0
-        ring = QPainterPath(); ring.addEllipse(QPointF(220, 220), 192, 192)
-        hole = QPainterPath(); hole.addEllipse(QPointF(220, 220), 104, 104)
+        ring = QPainterPath(); ring.addEllipse(QPointF(220, 220), 184, 184)
+        hole = QPainterPath(); hole.addEllipse(QPointF(220, 220), 112, 112)
         p.setPen(QPen(th["ring_pen"], 2)); p.setBrush(QBrush(QColor(18, 15, 25, int(218 * max(0.35, asc)))))
         p.drawPath(ring.subtracted(hole))
         g = getattr(self, "_gauge", None)

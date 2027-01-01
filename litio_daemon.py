@@ -267,9 +267,10 @@ def execute_action(sc, step=3, pressed=True, show_osd=True, slot="", dev_name=""
         if not alive:
             _spawn_orbit_daemon()
         if pressed:
-            prev_slot = open(vis_f).read().strip().partition("@")[0] if os.path.exists(vis_f) else ""
+            raw_vis = open(vis_f).read().strip().partition("@")[0] if os.path.exists(vis_f) else ""
+            v_mode, _, v_tok = raw_vis.partition("|") if "|" in raw_vis else ("CURSOR", "|", raw_vis)
             tok = f"{slot or 'default'}|{dev_name}" if dev_name else (slot or "default")
-            if os.path.exists(vis_f) and prev_slot == tok:
+            if os.path.exists(vis_f) and v_mode == "CURSOR" and v_tok == tok:
                 open(cmd_f, "w").write("__HIDE__"); return
             open(cmd_f, "w").write(tok)
             if alive:

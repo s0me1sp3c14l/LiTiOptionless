@@ -1049,8 +1049,11 @@ class OrbitRingOverlay(QWidget):
             self.update()
 
     def _write_vis_state(self):
-        tag = "pinned" if getattr(self, "_pinned", False) else getattr(self, "_vis_tag", "default")
-        open(os.path.join(_RT, "litio_orbit.vis"), "w").write(f"{tag}@{self.x()},{self.y()}@{self.center_act}")
+        vtag = getattr(self, "_vis_tag", "default")
+        if getattr(self, "_pinned", False): st_p = f"PINNED|{vtag}"
+        elif getattr(self, "_unpinned_stay", False): st_p = f"UNPINNED_STAY|{vtag}"
+        else: st_p = f"CURSOR|{vtag}"
+        open(os.path.join(_RT, "litio_orbit.vis"), "w").write(f"{st_p}@{self.x()},{self.y()}@{self.center_act}")
     def trigger_and_close(self):
         if self.hovered >= 0:
             if self.slots[self.hovered].get("base_action") == "status_play":
@@ -1774,7 +1777,7 @@ if __name__ == "__main__":
                 if w is not inst and w.isVisible() and not getattr(w, "_pinned", False):
                     w.hide(); w._sync_ratchet(False); w._release_center()
                 w = inst
-                w._pinned = False; w._just_pinned = False; w._born = time.monotonic()
+                w._pinned = False; w._unpinned_stay = True; w._just_pinned = False; w._born = time.monotonic()
                 if w.center_act and not w._c_held: litio_daemon.execute_action(w.center_act, 3, True); w._c_held = True
                 w._write_vis_state(); w.update()
         ov._on_pin_toggle = _pin_cb
@@ -1787,9 +1790,16 @@ if __name__ == "__main__":
         req_tag = s_name or "default"
         same_pinned = next((ov for ov in pinned_orbits if getattr(ov, "_vis_tag", "default") == req_tag), None)
         if same_pinned is not None:
-            same_pinned._pinned = False
+            same_pinned._pinned = False; same_pinned._unpinned_stay = True
             _pin_cb_ref = getattr(same_pinned, "_on_pin_toggle", None)
             if callable(_pin_cb_ref): _pin_cb_ref(same_pinned, False)
+            threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
+            return
+        if w.isVisible() and not getattr(w, "_pinned", False) and getattr(w, "_unpinned_stay", False) and getattr(w, "_vis_tag", "default") == req_tag:
+            w._unpinned_stay = False; w._born = time.monotonic(); w._last_cpos = None
+            pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
+            w.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
+            w.update(); w.raise_(); w._write_vis_state()
             threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
             return
         if getattr(w, "_pinned", False):
@@ -1804,7 +1814,7 @@ if __name__ == "__main__":
         _saved_dial[_prev_tag] = getattr(w, "_dial_target", getattr(w, "_dial_deg", 0.0)) % 360.0
         _next_tag = s_name or "default"
         _restored_deg = _saved_dial.get(_next_tag, 0.0)
-        w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = _restored_deg; w._dial_target = _restored_deg; w._pinned = False; w._vis_tag = _next_tag; w._last_cpos = None
+        w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = _restored_deg; w._dial_target = _restored_deg; w._pinned = False; w._unpinned_stay = False; w._vis_tag = _next_tag; w._last_cpos = None
         pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
         w.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         if w.center_act: litio_daemon.execute_action(w.center_act, 3, True); w._c_held = True
@@ -1813,7 +1823,7 @@ if __name__ == "__main__":
     def _hide_orbit():
         if w.isVisible():
             _saved_dial[getattr(w, "_vis_tag", "default")] = getattr(w, "_dial_target", getattr(w, "_dial_deg", 0.0)) % 360.0
-            w._pinned = False; w.hide(); w._sync_ratchet(False); w._release_center()
+            w._pinned = False; w._unpinned_stay = False; w.hide(); w._sync_ratchet(False); w._release_center()
         vis_pins = [po for po in pinned_orbits if po.isVisible()]
         if vis_pins:
             try: vis_pins[-1]._write_vis_state()

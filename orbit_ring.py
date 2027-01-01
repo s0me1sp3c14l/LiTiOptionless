@@ -1103,6 +1103,22 @@ class OrbitRingOverlay(QWidget):
         self._update_hover(gp.x(), gp.y())
     def mousePressEvent(self, ev):
         if ev.button() == Qt.MouseButton.LeftButton:
+            if 0 <= self.hovered < len(self.slots):
+                sl_p = self.slots[self.hovered]
+                if (sl_p.get("action") == "orbit_pin" or sl_p.get("plugin_id") == "orbit_pin"
+                        or sl_p.get("base_action") == "orbit_pin"
+                        or sl_p.get("trigger_left") in ("orbit_pin", "toggle_pin", "pin")):
+                    self._pinned = not getattr(self, "_pinned", False)
+                    self._just_pinned = True
+                    self._drag_off = None
+                    self._dragging = False
+                    if callable(getattr(self, "_on_pin_toggle", None)):
+                        self._on_pin_toggle(self, self._pinned)
+                    else:
+                        self._write_vis_state()
+                    threading.Thread(target=lambda: haptic_mx4.play_haptic(1 if self._pinned else 0), daemon=True).start()
+                    self.update()
+                    return
             if getattr(self, "_pinned", False):
                 self._press_pos = ev.globalPosition().toPoint()
                 self._drag_off = self._press_pos - self.pos()

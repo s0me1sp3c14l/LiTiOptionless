@@ -1049,7 +1049,8 @@ class OrbitRingOverlay(QWidget):
             self.update()
 
     def _write_vis_state(self):
-        tag = "pinned" if getattr(self, "_pinned", False) else getattr(self, "_vis_tag", "default")
+        vtag = getattr(self, "_vis_tag", "default")
+        tag = f"PINNED|{vtag}" if getattr(self, "_pinned", False) else f"OPEN|{vtag}"
         open(os.path.join(_RT, "litio_orbit.vis"), "w").write(f"{tag}@{self.x()},{self.y()}@{self.center_act}")
     def trigger_and_close(self):
         if self.hovered >= 0:
@@ -1785,6 +1786,9 @@ if __name__ == "__main__":
         global w
         w._last_slot_arg = s_name
         req_tag = s_name or "default"
+        if w.isVisible() and not getattr(w, "_pinned", False):
+            _hide_orbit()
+            return
         same_pinned = next((ov for ov in pinned_orbits if getattr(ov, "_vis_tag", "default") == req_tag), None)
         if same_pinned is not None:
             same_pinned._pinned = False

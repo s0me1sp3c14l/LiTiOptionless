@@ -855,7 +855,7 @@ WHEEL_BUBBLE_CLASSES = {
     "mic_vol":       {"actions": ("mic_mute", "mic_vol_up", "mic_vol_down"), "up": "mic_vol_up", "down": "mic_vol_down", "delay": 60, "ratchet": False},
     "brightness":    {"actions": ("XF86MonBrightnessUp", "XF86MonBrightnessDown", "sys_display", "sys_display"), "up": "bri_up", "down": "bri_down", "delay": 60, "ratchet": False},
     "power_profile": {"actions": ("power_profile_cycle", "sys_power"), "up": "power_profile_up", "down": "power_profile_down", "delay": 240, "ratchet": True, "debounce": 0.30},
-    "media_seek":    {"actions": ("sys_media", "media_seek_fwd", "media_seek_back"), "up": "media_seek_fwd", "down": "media_seek_back", "delay": 55, "ratchet": False},
+    "media_seek":    {"actions": ("sys_media", "media_seek_fwd", "media_seek_back", "XF86AudioPlay", "status_play"), "up": "media_seek_fwd", "down": "media_seek_back", "delay": 55, "ratchet": False},
     "track_skip":    {"actions": ("sys_track_skip",), "up": "XF86AudioNext", "down": "XF86AudioPrev", "delay": 120, "ratchet": True, "debounce": 0.14},
     "media_target":  {"actions": ("media_target_cycle", "media_target_next", "media_target_prev"), "up": "media_target_next", "down": "media_target_prev", "delay": 140, "ratchet": True, "debounce": 0.14},
 }
@@ -891,7 +891,7 @@ def _special_bubble_glow(act_s, gauge_state=None, custom_hex="", slot_item=None)
     return c
 def get_bubble_wheel_class(act, pid=""):
     plg = (bubble_plugins.get_plugin(pid) if pid else None) or bubble_plugins.get_plugin_for_action(act)
-    if plg and plg.wheel_spec:
+    if plg and plg.wheel_spec and plg.wheel_spec.get("up") and plg.wheel_spec.get("down"):
         spec = dict(plg.wheel_spec)
         spec["actions"] = tuple(plg.actions)
         return plg.plugin_id, spec
@@ -1254,6 +1254,8 @@ class OrbitRingOverlay(QWidget):
             if not was_drag and self.hovered >= 0:
                 self.trigger_and_close()
     def _sync_live_balance(self):
+        if time.monotonic() < getattr(self, "_bal_lock_until", 0.0):
+            return
         try:
             import shutil, re
             if shutil.which("pactl"):
@@ -1331,9 +1333,43 @@ class OrbitRingOverlay(QWidget):
             hacc += dx
             if abs(hacc) < 80: self._hw_acc = hacc; return
             self._hw_acc = 0
-            if not getattr(self, "_pinned", False):
+            go_r = (hacc < 0)
+            handled_dx = False
+            if 0 <= self.hovered < len(self.slots):
+                h_it = self.slots[self.hovered]
+                tw_fn = h_it.get("thumbwheel_mode") if h_it.get("thumbwheel_mode") not in (None, "", "none") else h_it.get("trigger_thumbwheel", "")
+                if tw_fn in ("balance", "balance_lr"):
+                    nb = max(-1.0, min(1.0, round(float(h_it.get("_balance_val", 0.0)) + (0.08 if go_r else -0.08), 2)))
+                    if abs(nb) < 0.05: nb = 0.0
+                    h_it["_balance_val"] = nb
+                    self._bal_lock_until = time.monotonic() + 2.0
+                    self._bal_target_val = nb
+                    self.update()
+                    self._save_slot_to_disk(self.hovered)
+                    if not getattr(self, "_bal_worker_busy", False):
+                        self._bal_worker_busy = True
+                        def _bal_worker():
+                            import shutil, re
+                            try:
+                                while True:
+                                    b_val = getattr(self, "_bal_target_val", None)
+                                    self._bal_target_val = None
+                                    if b_val is None: break
+                                    if shutil.which("pactl"):
+                                        out = litio_daemon.subprocess.check_output(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], text=True, env=_audio_env(), stderr=litio_daemon.subprocess.DEVNULL)
+                                        pcts = [int(x) for x in re.findall(r"(\d+)%", out)]
+                                        base = max(pcts[:2]) if len(pcts) >= 2 else (pcts[0] if pcts else 60)
+                                        l_v = max(0, int(round(base * min(1.0, 1.0 - b_val))))
+                                        r_v = max(0, int(round(base * min(1.0, 1.0 + b_val))))
+                                        litio_daemon.subprocess.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{l_v}%", f"{r_v}%"], env=_audio_env(), stdout=litio_daemon.subprocess.DEVNULL, stderr=litio_daemon.subprocess.DEVNULL)
+                                    time.sleep(0.06)
+                            except Exception: pass
+                            finally: self._bal_worker_busy = False
+                        threading.Thread(target=_bal_worker, daemon=True).start()
+                    handled_dx = True
+            if not handled_dx and not getattr(self, "_pinned", False):
                 st_a = 360.0 / max(1, len(self.slots))
-                self._dial_target += st_a if hacc < 0 else -st_a
+                self._dial_target += st_a if go_r else -st_a
                 self._freeze_hover_until_move = True
                 self._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
             try: haptic_mx4.play_haptic(0)

@@ -1773,18 +1773,14 @@ if __name__ == "__main__":
         global w
         w._last_slot_arg = s_name
         req_tag = s_name or "default"
+        if w.isVisible() and not getattr(w, "_pinned", False):
+            _hide_orbit()
+            return
         same_pinned = next((ov for ov in pinned_orbits if getattr(ov, "_vis_tag", "default") == req_tag), None)
         if same_pinned is not None:
             same_pinned._pinned = False; same_pinned._unpinned_stay = True
             _pin_cb_ref = getattr(same_pinned, "_on_pin_toggle", None)
             if callable(_pin_cb_ref): _pin_cb_ref(same_pinned, False)
-            threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
-            return
-        if w.isVisible() and not getattr(w, "_pinned", False) and getattr(w, "_unpinned_stay", False) and getattr(w, "_vis_tag", "default") == req_tag:
-            w._unpinned_stay = False; w._born = time.monotonic(); w._last_cpos = None
-            pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
-            w.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
-            w.update(); w.raise_(); w._write_vis_state()
             threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
             return
         if getattr(w, "_pinned", False):

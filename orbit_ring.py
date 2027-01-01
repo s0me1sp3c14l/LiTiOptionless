@@ -1004,11 +1004,12 @@ class OrbitRingOverlay(QWidget):
         self.clearMask()
         self._born = time.monotonic()
         def _on_ext_click(x, y, btn, pr):
-            if getattr(self, "_pinned", False): return
-            if self.isVisible() and pr and btn in (litio_daemon.mouse.Button.left, litio_daemon.mouse.Button.right, litio_daemon.mouse.Button.middle) and time.monotonic() - self._born > 0.25:
-                dx_c, dy_c = x - (self.x() + 220), y - (self.y() + 220)
+            tgt = globals().get("w", self)
+            if tgt is None or getattr(tgt, "_pinned", False): return
+            if tgt.isVisible() and pr and btn in (litio_daemon.mouse.Button.left, litio_daemon.mouse.Button.right, litio_daemon.mouse.Button.middle) and time.monotonic() - getattr(tgt, "_born", 0.0) > 0.25:
+                dx_c, dy_c = x - (tgt.x() + 220), y - (tgt.y() + 220)
                 if math.hypot(dx_c, dy_c) > 212:
-                    QTimer.singleShot(0, getattr(self, "_on_hide", self.close))
+                    QTimer.singleShot(0, getattr(tgt, "_on_hide", tgt.close))
         if not getattr(OrbitRingOverlay, "_shared_m_lst", False):
             OrbitRingOverlay._shared_m_lst = True
             self._m_lst = litio_daemon.mouse.Listener(on_click=_on_ext_click)
@@ -1067,8 +1068,9 @@ class OrbitRingOverlay(QWidget):
             if self.slots[self.hovered].get("base_action") == "status_play":
                 _LIVE_PLAY_CACHE[0] = not _LIVE_PLAY_CACHE[0]
                 _LIVE_PLAY_CACHE[1] = time.monotonic() + 0.8
-            act = self.slots[self.hovered].get("action", "")
-            if act == "orbit_pin":
+            sl_cur = self.slots[self.hovered]
+            act = sl_cur.get("action", "")
+            if act == "orbit_pin" or sl_cur.get("plugin_id") == "orbit_pin" or sl_cur.get("base_action") == "orbit_pin":
                 self._pinned = not getattr(self, "_pinned", False)
                 if callable(getattr(self, "_on_pin_toggle", None)):
                     self._on_pin_toggle(self, self._pinned)
@@ -1590,7 +1592,7 @@ class OrbitRingOverlay(QWidget):
             a0 = int(base_c.alpha() * asc) if has_custom_a else int((244 if act else 226) * asc)
             c_in.setAlpha(a0); c_mid.setAlpha(int(a0 * 0.84)); c_out.setAlpha(int(a0 * 0.56))
             rg.setColorAt(0.0, c_in); rg.setColorAt(0.65, c_mid); rg.setColorAt(1.0, c_out)
-            is_pinned_b = (item.get("action", "") == "orbit_pin" and getattr(self, "_pinned", False))
+            is_pinned_b = ((item.get("action", "") == "orbit_pin" or item.get("plugin_id", "") == "orbit_pin" or item.get("base_action", "") == "orbit_pin") and getattr(self, "_pinned", False))
             if act or is_pinned_b:
                 if item_muted:
                     sp_glow = _parse_hex_rgba(item.get("mute_gauge_color", "")) or QColor("#64748B")
@@ -1851,6 +1853,7 @@ if __name__ == "__main__":
         return ov
     _saved_dial = {}
     w = _bind_overlay(OrbitRingOverlay(sl, ca, ic, cfg.get("orbit_show_labels", True), cfg.get("orbit_show_osd", True), cfg.get("orbit_sys_color", False), cfg.get("orbit_custom_color", "")))
+    w._vis_tag = slot_arg or "default"
     def _open_for_slot(s_name):
         global w
         w._last_slot_arg = s_name

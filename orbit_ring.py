@@ -1031,6 +1031,8 @@ class OrbitRingOverlay(QWidget):
         except Exception: pass
         self._release_center(); self._sync_ratchet(False); super().closeEvent(ev)
     def _update_hover(self, gx, gy):
+        if getattr(self, "_freeze_hover_until_move", False) or abs(getattr(self, "_dial_target", 0.0) - getattr(self, "_dial_deg", 0.0)) > 0.25:
+            return
         dx, dy = (gx - self.x()) - 220, (gy - self.y()) - 220
         dist = math.hypot(dx, dy)
         step_d = 360.0 / max(1, len(self.slots))
@@ -1074,6 +1076,7 @@ class OrbitRingOverlay(QWidget):
         self._sync_ratchet(False, sync_now=True); getattr(self, "_on_hide", self.hide)()
 
     def mouseMoveEvent(self, ev):
+        self._freeze_hover_until_move = False
         if getattr(self, "_pinned", False) and self.isVisible():
             try:
                 rdir = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", f"litio-{os.getuid()}")
@@ -1328,11 +1331,12 @@ class OrbitRingOverlay(QWidget):
             hacc += dx
             if abs(hacc) < 80: self._hw_acc = hacc; return
             self._hw_acc = 0
-            step_r = -1 if hacc > 0 else 1
-            nxt = ((self.hovered if 0 <= self.hovered < 8 else 0) + step_r) % 8
-            self.hovered = nxt
-            self._refresh_gauge()
-            try: haptic_mx4.trigger_haptic(0)
+            if not getattr(self, "_pinned", False):
+                st_a = 360.0 / max(1, len(self.slots))
+                self._dial_target += st_a if hacc < 0 else -st_a
+                self._freeze_hover_until_move = True
+                self._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
+            try: haptic_mx4.play_haptic(0)
             except Exception: pass
             self.update()
             return
@@ -1895,6 +1899,8 @@ if __name__ == "__main__":
                     if not handled_tw and w.isVisible() and not getattr(w, "_pinned", False):
                         st_a = 360.0 / max(1, len(w.slots))
                         w._dial_target += st_a if go_right else -st_a
+                        w._freeze_hover_until_move = True
+                        w._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
                         threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
                 else: _open_for_slot(cmd)
             except Exception as ex: import traceback; traceback.print_exc(); sys.stderr.flush()
@@ -1915,6 +1921,7 @@ if __name__ == "__main__":
             _lcp = getattr(w, "_last_cpos", None)
             if _lcp is None or math.hypot(_cp[0] - _lcp[0], _cp[1] - _lcp[1]) >= 3.0:
                 w._last_cpos = _cp
+                w._freeze_hover_until_move = False
                 w._update_hover(_cp[0], _cp[1])
     w._on_hide = _hide_orbit
     signal.signal(signal.SIGTERM, lambda *_: QTimer.singleShot(0, QApplication.quit))

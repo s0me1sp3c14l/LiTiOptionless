@@ -972,6 +972,7 @@ class OrbitRingOverlay(QWidget):
             from PyQt6.QtCore import QFileSystemWatcher
             self._live_w = QFileSystemWatcher([PROFILES_FILE], self)
             def _reload_overlay_from_disk():
+                if time.monotonic() < getattr(self, "_ignore_fs_until", 0.0): return
                 if os.path.exists(PROFILES_FILE) and PROFILES_FILE not in self._live_w.files():
                     self._live_w.addPath(PROFILES_FILE)
                 try:
@@ -1253,6 +1254,50 @@ class OrbitRingOverlay(QWidget):
             self._drag_off = None; self._dragging = False
             if not was_drag and self.hovered >= 0:
                 self.trigger_and_close()
+    def _step_balance(self, go_r):
+        if not (0 <= self.hovered < len(self.slots)): return False
+        h_it = self.slots[self.hovered]
+        tw_fn = h_it.get("thumbwheel_mode") if h_it.get("thumbwheel_mode") not in (None, "", "none") else h_it.get("trigger_thumbwheel", "")
+        if tw_fn not in ("balance", "balance_lr") and h_it.get("visual_style") != "balance":
+            return False
+        nb = max(-1.0, min(1.0, round(float(h_it.get("_balance_val", 0.0)) + (0.08 if go_r else -0.08), 2)))
+        if abs(nb) < 0.05: nb = 0.0
+        h_it["_balance_val"] = nb
+        self._bal_lock_until = time.monotonic() + 2.5
+        self._bal_target_val = nb
+        self._bal_save_due = time.monotonic() + 0.45
+        self.update()
+        if not getattr(self, "_bal_worker_busy", False):
+            self._bal_worker_busy = True
+            def _bal_worker():
+                import shutil, re
+                try:
+                    while True:
+                        b_val = getattr(self, "_bal_target_val", None)
+                        self._bal_target_val = None
+                        if b_val is None:
+                            due = getattr(self, "_bal_save_due", 0.0)
+                            if due and time.monotonic() >= due:
+                                self._bal_save_due = 0.0
+                                self._ignore_fs_until = time.monotonic() + 0.9
+                                QTimer.singleShot(0, lambda idx=self.hovered: self._save_slot_to_disk(idx))
+                                break
+                            elif due:
+                                time.sleep(0.05); continue
+                            break
+                        if shutil.which("pactl"):
+                            out = litio_daemon.subprocess.check_output(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], text=True, env=_audio_env(), stderr=litio_daemon.subprocess.DEVNULL)
+                            pcts = [int(x) for x in re.findall(r"(\d+)%", out)]
+                            base = max(pcts[:2]) if len(pcts) >= 2 else (pcts[0] if pcts else 60)
+                            l_v = max(0, int(round(base * min(1.0, 1.0 - b_val))))
+                            r_v = max(0, int(round(base * min(1.0, 1.0 + b_val))))
+                            litio_daemon.subprocess.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{l_v}%", f"{r_v}%"], env=_audio_env(), stdout=litio_daemon.subprocess.DEVNULL, stderr=litio_daemon.subprocess.DEVNULL)
+                        time.sleep(0.05)
+                except Exception: pass
+                finally: self._bal_worker_busy = False
+            threading.Thread(target=_bal_worker, daemon=True).start()
+        return True
+
     def _sync_live_balance(self):
         if time.monotonic() < getattr(self, "_bal_lock_until", 0.0):
             return
@@ -1334,39 +1379,7 @@ class OrbitRingOverlay(QWidget):
             if abs(hacc) < 80: self._hw_acc = hacc; return
             self._hw_acc = 0
             go_r = (hacc < 0)
-            handled_dx = False
-            if 0 <= self.hovered < len(self.slots):
-                h_it = self.slots[self.hovered]
-                tw_fn = h_it.get("thumbwheel_mode") if h_it.get("thumbwheel_mode") not in (None, "", "none") else h_it.get("trigger_thumbwheel", "")
-                if tw_fn in ("balance", "balance_lr"):
-                    nb = max(-1.0, min(1.0, round(float(h_it.get("_balance_val", 0.0)) + (0.08 if go_r else -0.08), 2)))
-                    if abs(nb) < 0.05: nb = 0.0
-                    h_it["_balance_val"] = nb
-                    self._bal_lock_until = time.monotonic() + 2.0
-                    self._bal_target_val = nb
-                    self.update()
-                    self._save_slot_to_disk(self.hovered)
-                    if not getattr(self, "_bal_worker_busy", False):
-                        self._bal_worker_busy = True
-                        def _bal_worker():
-                            import shutil, re
-                            try:
-                                while True:
-                                    b_val = getattr(self, "_bal_target_val", None)
-                                    self._bal_target_val = None
-                                    if b_val is None: break
-                                    if shutil.which("pactl"):
-                                        out = litio_daemon.subprocess.check_output(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], text=True, env=_audio_env(), stderr=litio_daemon.subprocess.DEVNULL)
-                                        pcts = [int(x) for x in re.findall(r"(\d+)%", out)]
-                                        base = max(pcts[:2]) if len(pcts) >= 2 else (pcts[0] if pcts else 60)
-                                        l_v = max(0, int(round(base * min(1.0, 1.0 - b_val))))
-                                        r_v = max(0, int(round(base * min(1.0, 1.0 + b_val))))
-                                        litio_daemon.subprocess.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{l_v}%", f"{r_v}%"], env=_audio_env(), stdout=litio_daemon.subprocess.DEVNULL, stderr=litio_daemon.subprocess.DEVNULL)
-                                    time.sleep(0.06)
-                            except Exception: pass
-                            finally: self._bal_worker_busy = False
-                        threading.Thread(target=_bal_worker, daemon=True).start()
-                    handled_dx = True
+            handled_dx = self._step_balance(go_r)
             if not handled_dx and not getattr(self, "_pinned", False):
                 st_a = 360.0 / max(1, len(self.slots))
                 self._dial_target += st_a if go_r else -st_a
@@ -1905,33 +1918,9 @@ if __name__ == "__main__":
                         if not ow.isVisible() or not (0 <= ow.hovered < len(ow.slots)): continue
                         h_it = ow.slots[ow.hovered]
                         tw_fn = h_it.get("thumbwheel_mode") if h_it.get("thumbwheel_mode") not in (None, "", "none") else h_it.get("trigger_thumbwheel", "")
-                        if tw_fn in ("balance", "balance_lr"):
-                            nb = max(-1.0, min(1.0, round(float(h_it.get("_balance_val", 0.0)) + (0.12 if go_right else -0.12), 2)))
-                            if abs(nb) < 0.07: nb = 0.0
-                            h_it["_balance_val"] = nb
-                            ow.update()
-                            ow._save_slot_to_disk(ow.hovered)
-                            def _apply_bal(b_val=nb):
-                                try:
-                                    import shutil, re
-                                    if shutil.which("pactl"):
-                                        out = litio_daemon.subprocess.check_output(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], text=True, env=_audio_env(), stderr=litio_daemon.subprocess.DEVNULL)
-                                        pcts = [int(x) for x in re.findall(r"(\d+)%", out)]
-                                        base = max(pcts[:2]) if len(pcts) >= 2 else (pcts[0] if pcts else 60)
-                                        l_v = max(0, int(round(base * min(1.0, 1.0 - b_val))))
-                                        r_v = max(0, int(round(base * min(1.0, 1.0 + b_val))))
-                                        litio_daemon.subprocess.Popen(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{l_v}%", f"{r_v}%"], env=_audio_env(), stdout=litio_daemon.subprocess.DEVNULL, stderr=litio_daemon.subprocess.DEVNULL)
-                                except Exception: pass
-                            threading.Thread(target=_apply_bal, daemon=True).start()
-                            threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
-                            handled_tw = True; break
-                        elif tw_fn == "seek":
-                            act_s = "media_seek_fwd" if go_right else "media_seek_back"
-                            ow._seek_spin_v = max(-42.0, min(42.0, getattr(ow, "_seek_spin_v", 0.0) + (-24.0 if go_right else 24.0)))
-                            ow.update()
-                            litio_daemon.execute_action(act_s, 3, True, show_osd=ow.show_osd)
-                            threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
-                            handled_tw = True; break
+                        if ow._step_balance(go_right):
+                            handled_tw = True
+                            break
                     if not handled_tw and w.isVisible() and not getattr(w, "_pinned", False):
                         st_a = 360.0 / max(1, len(w.slots))
                         w._dial_target += st_a if go_right else -st_a

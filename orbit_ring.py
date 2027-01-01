@@ -1320,22 +1320,7 @@ class OrbitRingOverlay(QWidget):
         threading.Thread(target=_poll, daemon=True).start()
 
     def wheelEvent(self, ev):
-        dx = ev.angleDelta().x() or (ev.pixelDelta().x() * 8)
         dy = ev.angleDelta().y() or (ev.pixelDelta().y() * 8)
-        if dx != 0 and abs(dx) >= abs(dy):
-            hacc = getattr(self, "_hw_acc", 0)
-            if (hacc > 0 and dx < 0) or (hacc < 0 and dx > 0): hacc = 0
-            hacc += dx
-            if abs(hacc) < 80: self._hw_acc = hacc; return
-            self._hw_acc = 0
-            step_r = -1 if hacc > 0 else 1
-            nxt = ((self.hovered if 0 <= self.hovered < 8 else 0) + step_r) % 8
-            self.hovered = nxt
-            self._refresh_gauge()
-            try: haptic_mx4.trigger_haptic(0)
-            except Exception: pass
-            self.update()
-            return
         if dy == 0: return
         acc = getattr(self, "_w_acc", 0)
         if (acc > 0 and dy < 0) or (acc < 0 and dy > 0): acc = 0

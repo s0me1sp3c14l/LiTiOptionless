@@ -1008,8 +1008,10 @@ class OrbitRingOverlay(QWidget):
                 dx_c, dy_c = x - (self.x() + 220), y - (self.y() + 220)
                 if math.hypot(dx_c, dy_c) > 212:
                     QTimer.singleShot(0, getattr(self, "_on_hide", self.close))
-        self._m_lst = litio_daemon.mouse.Listener(on_click=_on_ext_click)
-        self._m_lst.daemon = True; self._m_lst.start()
+        if not getattr(OrbitRingOverlay, "_shared_m_lst", False):
+            OrbitRingOverlay._shared_m_lst = True
+            self._m_lst = litio_daemon.mouse.Listener(on_click=_on_ext_click)
+            self._m_lst.daemon = True; self._m_lst.start()
 
     def _sync_ratchet(self, mode_req, sync_now=False):
         if isinstance(mode_req, bool): mode_req = "lock" if mode_req else "restore"
@@ -1905,6 +1907,7 @@ if __name__ == "__main__":
             diff_d = w._dial_target - w._dial_deg
             if abs(diff_d) > 0.15:
                 w._dial_deg += diff_d * 0.42
+                w._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
                 w.update()
             elif diff_d != 0.0:
                 w._dial_deg = w._dial_target; w.update()

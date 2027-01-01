@@ -275,7 +275,7 @@ def execute_action(sc, step=3, pressed=True, show_osd=True, slot="", dev_name=""
             open(cmd_f, "w").write(tok)
             if alive:
                 def _watchdog_orbit(t_send=tok, p_old=pid_f, c_old=cmd_f):
-                    time.sleep(0.18)
+                    time.sleep(0.85)
                     if os.path.exists(c_old):
                         try:
                             if os.path.exists(p_old):

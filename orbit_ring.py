@@ -1937,6 +1937,8 @@ if __name__ == "__main__":
                     else:
                         if w.isVisible():
                             w._rotate_dial_step(go_right)
+                else:
+                    _open_for_slot(cmd)
             except Exception:
                 pass
         for ow in ([w] + list(pinned_orbits)):

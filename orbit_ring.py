@@ -1259,6 +1259,24 @@ class OrbitRingOverlay(QWidget):
             self._drag_off = None; self._dragging = False
             if not was_drag and self.hovered >= 0:
                 self.trigger_and_close()
+    def _rotate_dial_step(self, go_r):
+        now_t = time.monotonic()
+        if now_t - getattr(self, "_last_tw_step_t", 0.0) < 0.065:
+            return
+        self._last_tw_step_t = now_t
+        if self._step_balance(go_r):
+            return
+        if not getattr(self, "_pinned", False):
+            st_a = (360.0 / max(1, len(self.slots))) * 0.5
+            self._dial_target += st_a if go_r else -st_a
+            if self.hovered != -1:
+                self.hovered = -1
+                self._gauge = None
+                self._sync_ratchet("restore")
+            try: haptic_mx4.play_haptic(0)
+            except Exception: pass
+            self.update()
+
     def _step_balance(self, go_r):
         if not (0 <= self.hovered < len(self.slots)): return False
         h_it = self.slots[self.hovered]
@@ -1381,20 +1399,9 @@ class OrbitRingOverlay(QWidget):
             hacc = getattr(self, "_hw_acc", 0)
             if (hacc > 0 and dx < 0) or (hacc < 0 and dx > 0): hacc = 0
             hacc += dx
-            if abs(hacc) < 80: self._hw_acc = hacc; return
+            if abs(hacc) < 120: self._hw_acc = hacc; return
             self._hw_acc = 0
-            go_r = (hacc > 0)
-            handled_dx = self._step_balance(go_r)
-            if not handled_dx and not getattr(self, "_pinned", False):
-                st_a = 360.0 / max(1, len(self.slots))
-                self._dial_target += st_a if go_r else -st_a
-                if self.hovered != -1:
-                    self.hovered = -1
-                    self._gauge = None
-                    self._sync_ratchet("restore")
-            try: haptic_mx4.play_haptic(0)
-            except Exception: pass
-            self.update()
+            self._rotate_dial_step(hacc > 0)
             return
         if dy == 0: return
         acc = getattr(self, "_w_acc", 0)
@@ -1920,24 +1927,13 @@ if __name__ == "__main__":
                 elif cmd == "__TRIGGER__": w.trigger_and_close(); _hide_orbit()
                 elif cmd in ("__DIAL_NEXT__", "__DIAL_PREV__"):
                     go_right = (cmd == "__DIAL_NEXT__")
-                    handled_tw = False
                     for ow in ([w] + list(pinned_orbits)):
-                        if not ow.isVisible() or not (0 <= ow.hovered < len(ow.slots)): continue
-                        h_it = ow.slots[ow.hovered]
-                        tw_fn = h_it.get("thumbwheel_mode") if h_it.get("thumbwheel_mode") not in (None, "", "none") else h_it.get("trigger_thumbwheel", "")
-                        if ow._step_balance(go_right):
-                            handled_tw = True
-                            break
-                    if not handled_tw and w.isVisible() and not getattr(w, "_pinned", False):
-                        st_a = 360.0 / max(1, len(w.slots))
-                        w._dial_target += st_a if go_right else -st_a
-                        if w.hovered != -1:
-                            w.hovered = -1
-                            w._gauge = None
-                            w._sync_ratchet("restore")
-                        threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
-                else: _open_for_slot(cmd)
-            except Exception as ex: import traceback; traceback.print_exc(); sys.stderr.flush()
+                        if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
+                            if ow._step_balance(go_right):
+                                break
+                    else:
+                        if w.isVisible():
+                            w._rotate_dial_step(go_right)
         for ow in ([w] + list(pinned_orbits)):
             if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
                 hs = ow.slots[ow.hovered]
@@ -1945,8 +1941,8 @@ if __name__ == "__main__":
                     ow.update()
         if w.isVisible():
             diff_d = w._dial_target - w._dial_deg
-            if abs(diff_d) > 0.15:
-                w._dial_deg += diff_d * 0.42
+            if abs(diff_d) > 0.12:
+                w._dial_deg += diff_d * 0.24
                 w._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
                 w.update()
             elif diff_d != 0.0:

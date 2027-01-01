@@ -1937,6 +1937,8 @@ if __name__ == "__main__":
                     else:
                         if w.isVisible():
                             w._rotate_dial_step(go_right)
+            except Exception:
+                pass
         for ow in ([w] + list(pinned_orbits)):
             if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
                 hs = ow.slots[ow.hovered]

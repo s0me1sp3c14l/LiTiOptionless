@@ -1032,7 +1032,12 @@ class OrbitRingOverlay(QWidget):
         except Exception: pass
         self._release_center(); self._sync_ratchet(False); super().closeEvent(ev)
     def _update_hover(self, gx, gy):
-        if getattr(self, "_freeze_hover_until_move", False) or abs(getattr(self, "_dial_target", 0.0) - getattr(self, "_dial_deg", 0.0)) > 0.25:
+        if abs(getattr(self, "_dial_target", 0.0) - getattr(self, "_dial_deg", 0.0)) > 0.5:
+            if self.hovered != -1:
+                self.hovered = -1
+                self._gauge = None
+                self._sync_ratchet("restore")
+                self.update()
             return
         dx, dy = (gx - self.x()) - 220, (gy - self.y()) - 220
         dist = math.hypot(dx, dy)
@@ -1378,13 +1383,15 @@ class OrbitRingOverlay(QWidget):
             hacc += dx
             if abs(hacc) < 80: self._hw_acc = hacc; return
             self._hw_acc = 0
-            go_r = (hacc < 0)
+            go_r = (hacc > 0)
             handled_dx = self._step_balance(go_r)
             if not handled_dx and not getattr(self, "_pinned", False):
                 st_a = 360.0 / max(1, len(self.slots))
                 self._dial_target += st_a if go_r else -st_a
-                self._freeze_hover_until_move = True
-                self._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
+                if self.hovered != -1:
+                    self.hovered = -1
+                    self._gauge = None
+                    self._sync_ratchet("restore")
             try: haptic_mx4.play_haptic(0)
             except Exception: pass
             self.update()
@@ -1924,8 +1931,10 @@ if __name__ == "__main__":
                     if not handled_tw and w.isVisible() and not getattr(w, "_pinned", False):
                         st_a = 360.0 / max(1, len(w.slots))
                         w._dial_target += st_a if go_right else -st_a
-                        w._freeze_hover_until_move = True
-                        w._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
+                        if w.hovered != -1:
+                            w.hovered = -1
+                            w._gauge = None
+                            w._sync_ratchet("restore")
                         threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
                 else: _open_for_slot(cmd)
             except Exception as ex: import traceback; traceback.print_exc(); sys.stderr.flush()
@@ -1941,7 +1950,9 @@ if __name__ == "__main__":
                 w._last_cpos = (QCursor.pos().x(), QCursor.pos().y())
                 w.update()
             elif diff_d != 0.0:
-                w._dial_deg = w._dial_target; w.update()
+                w._dial_deg = w._dial_target
+                w._update_hover(QCursor.pos().x(), QCursor.pos().y())
+                w.update()
             _cp = (QCursor.pos().x(), QCursor.pos().y())
             _lcp = getattr(w, "_last_cpos", None)
             if _lcp is None or math.hypot(_cp[0] - _lcp[0], _cp[1] - _lcp[1]) >= 3.0:

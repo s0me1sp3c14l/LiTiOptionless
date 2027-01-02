@@ -1,3 +1,4 @@
+import copy
 #!/usr/bin/env python3
 import os, sys, json, subprocess, threading
 from PyQt6.QtWidgets import (

@@ -1110,7 +1110,8 @@ class OrbitRingOverlay(QWidget):
                         or sl_p.get("trigger_left") in ("orbit_pin", "toggle_pin", "pin")):
                     self._pinned = not getattr(self, "_pinned", False)
                     self._just_pinned = True
-                    self._drag_off = None
+                    self._press_pos = ev.globalPosition().toPoint()
+                    self._drag_off = self._press_pos - self.pos()
                     self._dragging = False
                     if callable(getattr(self, "_on_pin_toggle", None)):
                         self._on_pin_toggle(self, self._pinned)
@@ -1875,12 +1876,17 @@ if __name__ == "__main__":
         if s_name.startswith("TOGGLE|"):
             s_name = s_name.split("|", 1)[1]
         req_tag = s_name or "default"
+        now_o = time.monotonic()
+        if not force_open and getattr(w, "_last_closed_tag", None) == req_tag and (now_o - getattr(w, "_last_closed_t", 0.0)) < 0.28:
+            return
         # 1. Wenn bereits ein unpinned Orbit offen ist:
         if not force_open and w.isVisible() and not getattr(w, "_pinned", False):
             cur_tag = getattr(w, "_vis_tag", "default")
             _hide_orbit()
+            w._last_closed_tag = cur_tag
+            w._last_closed_t = now_o
             # Gleiche Taste -> nur schliessen; andere Taste -> schliessen & neuen Orbit oeffnen
-            if cur_tag == req_tag:
+            if cur_tag.split("|", 1)[0] == req_tag.split("|", 1)[0]:
                 return
         # 2. Wenn fuer diese Taste bereits ein angepinnter Orbit existiert -> entpinnen & schliessen
         if not force_open:

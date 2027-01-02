@@ -1870,40 +1870,60 @@ if __name__ == "__main__":
     _saved_dial = {}
     w = _bind_overlay(OrbitRingOverlay(sl, ca, ic, cfg.get("orbit_show_labels", True), cfg.get("orbit_show_osd", True), cfg.get("orbit_sys_color", False), cfg.get("orbit_custom_color", "")))
     w._vis_tag = slot_arg or "default"
-    def _open_for_slot(s_name):
+    def _open_for_slot(s_name, force_open=False):
         global w
-        w._last_slot_arg = s_name
+        if s_name.startswith("TOGGLE|"):
+            s_name = s_name.split("|", 1)[1]
         req_tag = s_name or "default"
-        if w.isVisible() and not getattr(w, "_pinned", False):
+        # 1. Wenn bereits ein unpinned Orbit offen ist:
+        if not force_open and w.isVisible() and not getattr(w, "_pinned", False):
+            cur_tag = getattr(w, "_vis_tag", "default")
             _hide_orbit()
-            return
-        same_pinned = next((ov for ov in pinned_orbits if getattr(ov, "_vis_tag", "default") == req_tag), None)
-        if same_pinned is not None:
-            same_pinned._pinned = False
-            _pin_cb_ref = getattr(same_pinned, "_on_pin_toggle", None)
-            if callable(_pin_cb_ref): _pin_cb_ref(same_pinned, False)
-            threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
-            return
+            # Gleiche Taste -> nur schliessen; andere Taste -> schliessen & neuen Orbit oeffnen
+            if cur_tag == req_tag:
+                return
+        # 2. Wenn fuer diese Taste bereits ein angepinnter Orbit existiert -> entpinnen & schliessen
+        if not force_open:
+            same_pinned = next((ov for ov in list(pinned_orbits) if getattr(ov, "_vis_tag", "default") == req_tag), None)
+            if same_pinned is not None:
+                if same_pinned in pinned_orbits:
+                    pinned_orbits.remove(same_pinned)
+                _saved_dial[req_tag] = getattr(same_pinned, "_dial_target", getattr(same_pinned, "_dial_deg", 0.0)) % 360.0
+                same_pinned._pinned = False
+                same_pinned.hide()
+                same_pinned._sync_ratchet(False)
+                same_pinned._release_center()
+                vis_pins = [po for po in pinned_orbits if po.isVisible()]
+                if vis_pins:
+                    try: vis_pins[-1]._write_vis_state()
+                    except Exception: pass
+                elif w.isVisible():
+                    try: w._write_vis_state()
+                    except Exception: pass
+                else:
+                    try: os.remove(os.path.join(_RT, "litio_orbit.vis"))
+                    except Exception: pass
+                threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
+                return
+        # 3. Wenn w aktuell angepinnt ist, bleibt w unangetastet in pinned_orbits und wir erzeugen eine frische Instanz
         if getattr(w, "_pinned", False):
             w = _bind_overlay(OrbitRingOverlay(sl, ca, ic, cfg.get("orbit_show_labels", True), cfg.get("orbit_show_osd", True), cfg.get("orbit_sys_color", False), cfg.get("orbit_custom_color", "")))
             w._on_hide = _hide_orbit
+        w._last_slot_arg = s_name
         c2 = json.load(open(PROFILES_FILE, encoding="utf-8")) if os.path.exists(PROFILES_FILE) else {}
         s2, ca2, ic2 = get_active_orbit_slots(c2, s_name)
         w.slots, w.hovered, w.center_act, w._c_held = (s2 if s2 else DEFAULT_SLOTS), -1, ca2, False
         w.app_icon = ic2 if ic2 else QIcon()
         st2 = get_orbit_style(c2, s_name); w.show_labels, w.show_osd, w.use_sys_color, w.custom_color = st2["show_labels"], st2["show_osd"], st2["sys_color"], st2["custom_color"]
-        _prev_tag = getattr(w, "_vis_tag", "default")
-        _saved_dial[_prev_tag] = getattr(w, "_dial_target", getattr(w, "_dial_deg", 0.0)) % 360.0
-        _next_tag = s_name or "default"
-        _restored_deg = _saved_dial.get(_next_tag, 0.0)
-        w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = _restored_deg; w._dial_target = _restored_deg; w._pinned = False; w._vis_tag = _next_tag; w._last_cpos = None
+        _restored_deg = _saved_dial.get(req_tag, 0.0)
+        w._gauge = None; w._born = time.monotonic(); w._ratchet_forced = False; w._ratchet_mode = "restore"; w._dial_deg = _restored_deg; w._dial_target = _restored_deg; w._pinned = False; w._vis_tag = req_tag; w._last_cpos = None
         pos = QCursor.pos(); scr = (QApplication.screenAt(pos) or QApplication.primaryScreen()).availableGeometry()
         w.move(max(scr.left() + 8, min(pos.x() - 220, scr.right() - 448)), max(scr.top() + 8, min(pos.y() - 220, scr.bottom() - 448)))
         if w.center_act: litio_daemon.execute_action(w.center_act, 3, True); w._c_held = True
         w.update(); w.show(); w.raise_()
         w._write_vis_state()
     def _hide_orbit():
-        if w.isVisible():
+        if w.isVisible() and not getattr(w, "_pinned", False):
             _saved_dial[getattr(w, "_vis_tag", "default")] = getattr(w, "_dial_target", getattr(w, "_dial_deg", 0.0)) % 360.0
             w._pinned = False; w.hide(); w._sync_ratchet(False); w._release_center()
         vis_pins = [po for po in pinned_orbits if po.isVisible()]
@@ -1916,12 +1936,53 @@ if __name__ == "__main__":
     def _poll_cmd():
         if os.path.exists(CMD_F):
             try:
-                cmd = open(CMD_F, encoding="utf-8").read(8192).strip(); os.remove(CMD_F)
-                if not cmd: return
-                if not cmd.startswith("__SLOT__:") and (len(cmd) > 256 or ".." in cmd or "/" in cmd or "\\" in cmd or any(ord(c) < 32 for c in cmd)): return
-                if cmd.startswith("__THUMB__:"):
-                    d_tw = int(cmd.split(":", 1)[1])
-                    for ow in ([w] + list(pinned_orbits)):
+                raw_cmds = open(CMD_F, encoding="utf-8").read(16384)
+                os.remove(CMD_F)
+                for line in raw_cmds.splitlines():
+                    cmd = line.strip()
+                    if not cmd: continue
+                    if not cmd.startswith("__SLOT__:") and (len(cmd) > 256 or ".." in cmd or "/" in cmd or "\\" in cmd or any(ord(c) < 32 for c in cmd)): continue
+                    if cmd.startswith("__THUMB__:"):
+                        d_tw = int(cmd.split(":", 1)[1])
+                        for ow in ([w] + list(pinned_orbits)):
+                            if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
+                                it_h = ow.slots[ow.hovered]
+                                nb = max(-1.0, min(1.0, round(float(it_h.get("_thumb_orb_val", it_h.get("_balance_val", 0.0))) + (0.14 if d_tw > 0 else -0.14), 2)))
+                                it_h["_thumb_orb_val"] = nb; it_h["_balance_val"] = nb
+                                ow.update()
+                    elif cmd.startswith("__SLOT__:"):
+                        _, s_idx_s, s_json = cmd.split(":", 2)
+                        s_idx_i = int(s_idx_s); s_obj = json.loads(s_json)
+                        for ow in ([w] + list(pinned_orbits)):
+                            if ow.isVisible() and 0 <= s_idx_i < len(ow.slots):
+                                ow.slots[s_idx_i].clear(); ow.slots[s_idx_i].update(s_obj)
+                                ow._refresh_gauge(); ow.update()
+                    elif cmd == "__RELOAD__":
+                        cfg_r = json.load(open(PROFILES_FILE, encoding="utf-8")) if os.path.exists(PROFILES_FILE) else {}
+                        for ow in ([w] + list(pinned_orbits)):
+                            if not ow.isVisible(): continue
+                            nsl, _, _ = get_active_orbit_slots(cfg_r, getattr(ow, "_last_slot_arg", ""))
+                            if isinstance(nsl, list) and len(nsl) == len(ow.slots):
+                                for i_s in range(len(ow.slots)): ow.slots[i_s].clear(); ow.slots[i_s].update(nsl[i_s])
+                                ow._refresh_gauge(); ow.update()
+                    elif cmd == "__HIDE__":
+                        _hide_orbit()
+                    elif cmd == "__TRIGGER__":
+                        w.trigger_and_close(); _hide_orbit()
+                    elif cmd in ("__DIAL_NEXT__", "__DIAL_PREV__"):
+                        go_right = (cmd == "__DIAL_NEXT__")
+                        for ow in ([w] + list(pinned_orbits)):
+                            if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
+                                if ow._step_balance(go_right):
+                                    break
+                        else:
+                            if w.isVisible():
+                                w._rotate_dial_step(go_right)
+                    else:
+                        _open_for_slot(cmd)
+            except Exception:
+                pass
+        for ow in ([w] + list(pinned_orbits)):
                         if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
                             it_h = ow.slots[ow.hovered]
                             nb = max(-1.0, min(1.0, round(float(it_h.get("_thumb_orb_val", it_h.get("_balance_val", 0.0))) + (0.14 if d_tw > 0 else -0.14), 2)))

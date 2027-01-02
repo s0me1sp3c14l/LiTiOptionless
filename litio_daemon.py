@@ -267,29 +267,9 @@ def execute_action(sc, step=3, pressed=True, show_osd=True, slot="", dev_name=""
         if not alive:
             _spawn_orbit_daemon()
         if pressed:
-            raw_vis = open(vis_f).read().strip().partition("@")[0] if os.path.exists(vis_f) else ""
-            v_state = raw_vis.partition("|")[0] if "|" in raw_vis else ("OPEN" if raw_vis else "")
-            cur_cmd = open(cmd_f).read().strip() if os.path.exists(cmd_f) else ""
             tok = f"{slot or 'default'}|{dev_name}" if dev_name else (slot or "default")
-            if cur_cmd == "__HIDE__":
-                return
-            if os.path.exists(vis_f) and v_state == "OPEN":
-                open(cmd_f, "w").write("__HIDE__")
-                return
-            open(cmd_f, "w").write(tok)
-            if alive:
-                def _watchdog_orbit(t_send=tok, p_old=pid_f, c_old=cmd_f):
-                    time.sleep(0.85)
-                    if os.path.exists(c_old):
-                        try:
-                            if os.path.exists(p_old):
-                                os.kill(int(open(p_old).read().strip()), 9)
-                        except Exception: pass
-                        _spawn_orbit_daemon()
-                        time.sleep(0.25)
-                        try: open(c_old, "w").write(t_send)
-                        except Exception: pass
-                threading.Thread(target=_watchdog_orbit, daemon=True).start()
+            with open(cmd_f, "a", encoding="utf-8") as cf:
+                cf.write(f"TOGGLE|{tok}\n")
         return
     if sc in HOLD_MAP:
         KB.press(HOLD_MAP[sc]) if pressed else KB.release(HOLD_MAP[sc]); return

@@ -60,17 +60,16 @@ EOF
 mkdir -p "$PKG_DIR/etc/udev/rules.d"
 ln -sf /usr/bin/litioptionless "$PKG_DIR/usr/bin/litio"
 cat > "$PKG_DIR/etc/udev/rules.d/99-litio-bolt.rules" << 'UDEVEOF'
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", TAG+="uaccess"
-SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B042", TAG+="uaccess"
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c52b", TAG+="uaccess"
-SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B019", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:*", TAG+="uaccess"
 KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"
 UDEVEOF
 cat > "$PKG_DIR/DEBIAN/postinst" << 'POSTEOF'
 #!/usr/bin/env bash
 set -e
 udevadm control --reload-rules 2>/dev/null || true
-udevadm trigger 2>/dev/null || true
+udevadm trigger --subsystem-match=hidraw 2>/dev/null || true
+udevadm trigger --subsystem-match=misc --sysname-match=uinput 2>/dev/null || true
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     usermod -aG input "$SUDO_USER" 2>/dev/null || true
 fi

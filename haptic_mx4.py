@@ -23,6 +23,32 @@ def _is_mx_bt(ut):
     u = ut.upper()
     return any(p in u for p in MX_BT_PIDS) or ("0000046D:" in u and "MX MASTER" in u)
 
+HIDRAW_PERM_ERRORS = []
+
+def check_hidraw_permissions():
+    errs = []
+    for p in sorted(glob.glob("/dev/hidraw*")):
+        b = os.path.basename(p)
+        u = f"/sys/class/hidraw/{b}/device/uevent"
+        try:
+            ut = open(u).read().upper() if os.path.exists(u) else ""
+        except Exception:
+            ut = ""
+        if "046D" in ut and not os.access(p, os.R_OK | os.W_OK):
+            errs.append(p)
+    HIDRAW_PERM_ERRORS[:] = errs
+    try:
+        rdir = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", f"litio-{os.getuid()}")
+        os.makedirs(rdir, exist_ok=True)
+        ef = os.path.join(rdir, "hidraw_perm_error")
+        if errs:
+            open(ef, "w", encoding="utf-8").write(",".join(errs))
+        elif os.path.exists(ef):
+            os.remove(ef)
+    except Exception:
+        pass
+    return errs
+
 def _open_bolt_ctl():
     for p in sorted(glob.glob("/dev/hidraw*")):
         b = os.path.basename(p)
@@ -236,6 +262,7 @@ def process_smartshift_ipc(fd, slot):
 
 def start_mx4_bridge(on_slot):
     def _loop():
+        check_hidraw_permissions()
         active_slot = None
         while True:
             fd, slot = _open_mx4()

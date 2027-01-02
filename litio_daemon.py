@@ -457,6 +457,14 @@ class LitioDaemon:
             execute_action(eff_sc, cfg.get("volume_step", 3), pressed, slot=slot, dev_name=dev_name, prof_name=self.last_prof or "Global (Standard)")
 
 def run():
+    _perrs = getattr(haptic_mx4, "check_hidraw_permissions", lambda: [])()
+    if _perrs:
+        _msg = f"PermissionError on {', '.join(_perrs)} (udev uaccess missing) — run: sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw"
+        print("[LiTiO WARNING]", _msg, flush=True)
+        try:
+            subprocess.Popen(["notify-send", "-u", "critical", "LiTiOptionless — HID++ Permission Error", _msg])
+        except Exception:
+            pass
     d = LitioDaemon(); haptic_mx4.start_mx4_bridge(lambda sl, pr: d.handle_slot(sl, pr, "MX Master 4")); hover_haptic.start_hover_bridge(d.get_profile); known = {}; hw_acc = 0; last_f_thumb = 0.0
     while True:
         for p in list(known.keys()):

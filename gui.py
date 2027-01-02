@@ -227,6 +227,7 @@ def query_connected_mice(devices_dict):
         if m not in devices_dict: continue
         ml = m.lower(); pat = rf"{re.escape(ml)}(?!\s*(?:2s|3s|3|4|for)|s)"
         bt_lines = [ln for ln in bt_low.splitlines() if re.search(pat, ln)]
+        getattr(haptic_mx4, "check_hidraw_permissions", lambda: [])()
         bslots = [b["slot"] for b in getattr(haptic_mx4, "get_active_bolt_slots", lambda: [])() if re.search(pat, b.get("name", "").lower())] if has_bolt_usb else []
         if not bslots and has_bolt_usb and not bt_lines and (re.search(pat, inp_low) or any(re.search(pat, b.lower()) for b in up_blks)):
             bslots = [1]

@@ -21,9 +21,14 @@ if [ "$SRC_DIR" != "$APP_DIR" ]; then
 fi
 sudo chmod +x "$APP_DIR/gui.py" "$APP_DIR/litio_daemon.py" "$APP_DIR/start.sh" "$APP_DIR/orbit_ring.py"
 sudo ln -sf "$APP_DIR/start.sh" /usr/local/bin/litio
-printf 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c548", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B042", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c52b", TAG+="uaccess"\nSUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:0000B019", TAG+="uaccess"\nKERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"\n' | sudo tee /etc/udev/rules.d/99-litio-bolt.rules >/dev/null
+cat << 'UDEVEOF' | sudo tee /etc/udev/rules.d/99-litio-bolt.rules >/dev/null
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:*", TAG+="uaccess"
+KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"
+UDEVEOF
 sudo udevadm control --reload-rules 2>/dev/null || true
-sudo udevadm trigger 2>/dev/null || true
+sudo udevadm trigger --subsystem-match=hidraw 2>/dev/null || true
+sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput 2>/dev/null || true
 sudo usermod -aG input "$USER" 2>/dev/null || true
 sudo mkdir -p /usr/share/icons/hicolor/scalable/apps /usr/share/icons/hicolor/256x256/apps
 sudo cp "$APP_DIR/litio-icon.svg" /usr/share/icons/hicolor/scalable/apps/LiTiOptionless.svg

@@ -272,7 +272,7 @@ def execute_action(sc, step=3, pressed=True, show_osd=True, slot="", dev_name=""
         if not alive:
             _spawn_orbit_daemon()
         if pressed:
-            tok = f"{slot or 'default'}|{dev_name}" if dev_name else (slot or "default")
+            tok = f"{slot or 'default'}|{dev_name}|{prof_name}"
             with open(cmd_f, "a", encoding="utf-8") as cf:
                 cf.write(f"TOGGLE|{tok}\n")
         return
@@ -423,12 +423,6 @@ class LitioDaemon:
                     if pressed: open(cmd_f, "w").write("__DIAL_NEXT__" if slot == "thumb_down" else "__DIAL_PREV__")
                     return
 
-            vis_slot = v_main.split("|")[0]
-            if pressed and slot != vis_slot and not slot.startswith("thumb_"):
-                open(cmd_f, "w").write("__HIDE__")
-                try: os.remove(vis_f)
-                except Exception: pass
-                time.sleep(0.035)
         cfg, pd, gl = self.get_profile(dev_name)
         p_b = pd.get("buttons", {}).get(slot, "")
         eff_sc = p_b if p_b not in ("", None, "none") else gl.get("buttons", {}).get(slot, "")

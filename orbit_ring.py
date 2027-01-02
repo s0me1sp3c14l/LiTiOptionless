@@ -1892,7 +1892,10 @@ if __name__ == "__main__":
         global w
         if s_name.startswith("TOGGLE|"):
             s_name = s_name.split("|", 1)[1]
-        req_tag = s_name or "default"
+        _p = s_name.split("|")
+        _sl_k = _p[0] if len(_p) > 0 and _p[0] else "default"
+        _pr_k = _p[2] if len(_p) > 2 else ""
+        req_tag = f"{_sl_k}|{_pr_k}" if _pr_k else _sl_k
         now_o = time.monotonic()
         if not force_open and getattr(w, "_last_closed_tag", "") .split("|", 1)[0] == req_tag.split("|", 1)[0] and (now_o - getattr(w, "_last_closed_t", 0.0)) < 0.45:
             return

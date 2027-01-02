@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 PKG_NAME="litioptionless"
 ARCH="all"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,10 +26,12 @@ exec /opt/LiTiOptionless/start.sh "$@"
 EOF
 chmod 755 "$PKG_DIR/usr/bin/litioptionless"
 
+cp "$ROOT_DIR/litio-icon.svg" "$PKG_DIR/usr/share/icons/hicolor/scalable/apps/LiTiOptionless.svg"
 cp "$ROOT_DIR/litio-icon.svg" "$PKG_DIR/usr/share/icons/hicolor/scalable/apps/litioptionless.svg"
+cp "$ROOT_DIR/litio-icon.png" "$PKG_DIR/usr/share/pixmaps/LiTiOptionless.png"
 cp "$ROOT_DIR/litio-icon.png" "$PKG_DIR/usr/share/pixmaps/litioptionless.png"
 
-cat > "$PKG_DIR/usr/share/applications/litioptionless.desktop" << 'EOF'
+cat > "$PKG_DIR/usr/share/applications/LiTiOptionless.desktop" << 'EOF'
 [Desktop Entry]
 Name=LiTiOptionless
 Comment=Wireless MX Master Suite & Live Orbit for Linux
@@ -47,7 +49,7 @@ Section: utils
 Priority: optional
 Architecture: ${ARCH}
 Maintainer: s0me1sp3c14l <s0me1sp3c14l@https://github.com>
-Homepage: https://github.coms0me1sp3c14l/LiTiOptionless
+Homepage: https://github.com
 Depends: python3, python3-pyqt6, python3-pyqt6.qtsvg, python3-evdev, python3-pynput, python3-gi, gir1.2-atspi-2.0, libnotify-bin, fonts-noto-color-emoji, xdotool, x11-utils, playerctl, brightnessctl
 Recommends: logiops
 Description: Native PyQt6 configurator and low-latency HID++ daemon for Logitech MX Master mice

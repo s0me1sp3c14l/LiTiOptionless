@@ -1,6 +1,6 @@
 # Maintainer: s0me1sp3c14l
 pkgname=litioptionless
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Native PyQt6 configurator and low-latency HID++ daemon for Logitech MX Master mice on Linux"
 arch=('x86_64')

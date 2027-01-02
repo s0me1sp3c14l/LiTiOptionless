@@ -34,7 +34,7 @@ cat > "$PKG_DIR/usr/share/applications/litioptionless.desktop" << 'EOF'
 Name=LiTiOptionless
 Comment=Wireless MX Master Suite & Live Orbit for Linux
 Exec=/opt/LiTiOptionless/start.sh
-Icon=litioptionless
+Icon=LiTiOptionless
 Terminal=false
 Type=Application
 Categories=Utility;Settings;HardwareSettings;

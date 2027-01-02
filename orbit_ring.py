@@ -1005,7 +1005,7 @@ class OrbitRingOverlay(QWidget):
         self._born = time.monotonic()
         def _on_ext_click(x, y, btn, pr):
             tgt = globals().get("w", self)
-            if tgt is None or getattr(tgt, "_pinned", False): return
+            if tgt is None or getattr(tgt, "_pinned", False) or getattr(tgt, "_active_ctx_menu", None) is not None: return
             if tgt.isVisible() and pr and btn in (litio_daemon.mouse.Button.left, litio_daemon.mouse.Button.right, litio_daemon.mouse.Button.middle) and time.monotonic() - getattr(tgt, "_born", 0.0) > 0.25:
                 dx_c, dy_c = x - (tgt.x() + 220), y - (tgt.y() + 220)
                 if math.hypot(dx_c, dy_c) > 212:
@@ -1265,7 +1265,8 @@ class OrbitRingOverlay(QWidget):
             elif kind == "open_gui":
                 if not getattr(self, "_pinned", False):
                     self._sync_ratchet(False, sync_now=True); getattr(self, "_on_hide", self.hide)()
-                litio_daemon.subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui.py")])
+                env_g = dict(os.environ); env_g.setdefault("DISPLAY", ":0")
+                litio_daemon.subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui.py")], start_new_session=True, close_fds=True, env=env_g)
             elif kind == "direct_cfg":
                 self._open_standalone_bubble_cfg(idx)
             elif kind == "disable_plg" and plg:
@@ -2005,10 +2006,13 @@ if __name__ == "__main__":
             except Exception:
                 pass
         for ow in ([w] + list(pinned_orbits)):
-            if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
-                hs = ow.slots[ow.hovered]
-                if (hs.get("comp_center") or hs.get("center_display")) in ("waveform", "both") or hs.get("comp_donut_hole") == "hole_waveform":
-                    ow.update()
+            if ow.isVisible() and any(
+                (sl_w.get("comp_center") or sl_w.get("center_display")) in ("waveform", "both")
+                or sl_w.get("comp_donut_hole") == "hole_waveform"
+                or sl_w.get("visual_style") == "waveform"
+                for sl_w in ow.slots
+            ):
+                ow.update()
         if w.isVisible():
             diff_d = w._dial_target - w._dial_deg
             if abs(diff_d) > 0.12:

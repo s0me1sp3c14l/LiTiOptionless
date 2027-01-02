@@ -1108,17 +1108,21 @@ class OrbitRingOverlay(QWidget):
                 if (sl_p.get("action") == "orbit_pin" or sl_p.get("plugin_id") == "orbit_pin"
                         or sl_p.get("base_action") == "orbit_pin"
                         or sl_p.get("trigger_left") in ("orbit_pin", "toggle_pin", "pin")):
-                    self._pinned = not getattr(self, "_pinned", False)
-                    self._just_pinned = True
                     self._press_pos = ev.globalPosition().toPoint()
                     self._drag_off = self._press_pos - self.pos()
                     self._dragging = False
-                    if callable(getattr(self, "_on_pin_toggle", None)):
-                        self._on_pin_toggle(self, self._pinned)
+                    if not getattr(self, "_pinned", False):
+                        self._pinned = True
+                        self._just_pinned = True
+                        self._pending_unpin = False
+                        if callable(getattr(self, "_on_pin_toggle", None)):
+                            self._on_pin_toggle(self, True)
+                        else:
+                            self._write_vis_state()
+                        threading.Thread(target=lambda: haptic_mx4.play_haptic(1), daemon=True).start()
+                        self.update()
                     else:
-                        self._write_vis_state()
-                    threading.Thread(target=lambda: haptic_mx4.play_haptic(1 if self._pinned else 0), daemon=True).start()
-                    self.update()
+                        self._pending_unpin = True
                     return
             if getattr(self, "_pinned", False):
                 self._press_pos = ev.globalPosition().toPoint()
@@ -1273,9 +1277,21 @@ class OrbitRingOverlay(QWidget):
     def mouseReleaseEvent(self, ev):
         if ev.button() == Qt.MouseButton.LeftButton and getattr(self, "_pinned", False):
             if getattr(self, "_just_pinned", False):
-                self._just_pinned = False; return
+                self._just_pinned = False; self._drag_off = None; self._dragging = False; return
             was_drag = getattr(self, "_dragging", False)
+            pend_unpin = getattr(self, "_pending_unpin", False)
+            self._pending_unpin = False
             self._drag_off = None; self._dragging = False
+            if pend_unpin:
+                if not was_drag:
+                    self._pinned = False
+                    if callable(getattr(self, "_on_pin_toggle", None)):
+                        self._on_pin_toggle(self, False)
+                    else:
+                        self._write_vis_state()
+                    threading.Thread(target=lambda: haptic_mx4.play_haptic(0), daemon=True).start()
+                    self.update()
+                return
             if not was_drag and self.hovered >= 0:
                 self.trigger_and_close()
     def _rotate_dial_step(self, go_r):

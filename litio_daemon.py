@@ -251,6 +251,11 @@ def execute_action(sc, step=3, pressed=True, show_osd=True, slot="", dev_name=""
         haptic_mx4.queue_smartshift_cmd("toggle"); return
     if sc == "orbit_ring":
         pid_f, cmd_f, vis_f = os.path.join(_RT, "litio_orbit.pid"), os.path.join(_RT, "litio_orbit.cmd"), os.path.join(_RT, "litio_orbit.vis")
+        if pressed:
+            now_orb = time.monotonic()
+            if now_orb - globals().get("_LAST_ORBIT_PRESS_T", 0.0) < 0.42:
+                return
+            globals()["_LAST_ORBIT_PRESS_T"] = now_orb
         def _spawn_orbit_daemon():
             for fp in (pid_f, vis_f):
                 try: os.remove(fp)
@@ -360,7 +365,7 @@ class LitioDaemon:
                     if m_base in dl or dl in m_base: profs = dprofs; matched_dev = True; break
                 if not matched_dev: profs = {"Global (Standard)": {"wm_classes": [], "buttons": {}, "gestures": {}}}
         gl = profs.get("Global (Standard)", {})
-        if ("orbit_ring" in wm or "litio" in wm) and self.last_prof and self.last_prof in profs:
+        if ("orbit_ring" in wm or "litio" in wm or os.path.exists(os.path.join(_RT, "litio_orbit.vis"))) and self.last_prof and self.last_prof in profs:
             return cfg, profs[self.last_prof], gl
         for name, pd in profs.items():
             wmcs = [c.lower() for c in pd.get("wm_classes", []) if c] or [name.lower()]

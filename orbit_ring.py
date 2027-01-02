@@ -1894,7 +1894,7 @@ if __name__ == "__main__":
             s_name = s_name.split("|", 1)[1]
         req_tag = s_name or "default"
         now_o = time.monotonic()
-        if not force_open and getattr(w, "_last_closed_tag", None) == req_tag and (now_o - getattr(w, "_last_closed_t", 0.0)) < 0.28:
+        if not force_open and getattr(w, "_last_closed_tag", "") .split("|", 1)[0] == req_tag.split("|", 1)[0] and (now_o - getattr(w, "_last_closed_t", 0.0)) < 0.45:
             return
         # 1. Wenn bereits ein unpinned Orbit offen ist:
         if not force_open and w.isVisible() and not getattr(w, "_pinned", False):

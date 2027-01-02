@@ -1983,42 +1983,6 @@ if __name__ == "__main__":
             except Exception:
                 pass
         for ow in ([w] + list(pinned_orbits)):
-                        if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
-                            it_h = ow.slots[ow.hovered]
-                            nb = max(-1.0, min(1.0, round(float(it_h.get("_thumb_orb_val", it_h.get("_balance_val", 0.0))) + (0.14 if d_tw > 0 else -0.14), 2)))
-                            it_h["_thumb_orb_val"] = nb; it_h["_balance_val"] = nb
-                            ow.update()
-                elif cmd.startswith("__SLOT__:"):
-                    _, s_idx_s, s_json = cmd.split(":", 2)
-                    s_idx_i = int(s_idx_s); s_obj = json.loads(s_json)
-                    for ow in ([w] + list(pinned_orbits)):
-                        if ow.isVisible() and 0 <= s_idx_i < len(ow.slots):
-                            ow.slots[s_idx_i].clear(); ow.slots[s_idx_i].update(s_obj)
-                            ow._refresh_gauge(); ow.update()
-                elif cmd == "__RELOAD__":
-                    cfg_r = json.load(open(PROFILES_FILE, encoding="utf-8")) if os.path.exists(PROFILES_FILE) else {}
-                    for ow in ([w] + list(pinned_orbits)):
-                        if not ow.isVisible(): continue
-                        nsl, _, _ = get_active_orbit_slots(cfg_r, getattr(ow, "_last_slot_arg", ""))
-                        if isinstance(nsl, list) and len(nsl) == len(ow.slots):
-                            for i_s in range(len(ow.slots)): ow.slots[i_s].clear(); ow.slots[i_s].update(nsl[i_s])
-                            ow._refresh_gauge(); ow.update()
-                elif cmd == "__HIDE__": _hide_orbit()
-                elif cmd == "__TRIGGER__": w.trigger_and_close(); _hide_orbit()
-                elif cmd in ("__DIAL_NEXT__", "__DIAL_PREV__"):
-                    go_right = (cmd == "__DIAL_NEXT__")
-                    for ow in ([w] + list(pinned_orbits)):
-                        if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
-                            if ow._step_balance(go_right):
-                                break
-                    else:
-                        if w.isVisible():
-                            w._rotate_dial_step(go_right)
-                else:
-                    _open_for_slot(cmd)
-            except Exception:
-                pass
-        for ow in ([w] + list(pinned_orbits)):
             if ow.isVisible() and 0 <= ow.hovered < len(ow.slots):
                 hs = ow.slots[ow.hovered]
                 if (hs.get("comp_center") or hs.get("center_display")) in ("waveform", "both") or hs.get("comp_donut_hole") == "hole_waveform":

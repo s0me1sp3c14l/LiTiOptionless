@@ -60,8 +60,12 @@ EOF
 mkdir -p "$PKG_DIR/etc/udev/rules.d"
 ln -sf /usr/bin/litioptionless "$PKG_DIR/usr/bin/litio"
 cat > "$PKG_DIR/etc/udev/rules.d/99-litio-bolt.rules" << 'UDEVEOF'
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", TAG+="uaccess"
-SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:*", TAG+="uaccess"
+# Any device bound to the Linux Logitech HID++ driver (Bluetooth, Bolt, Unifying, USB)
+SUBSYSTEM=="hidraw", DRIVERS=="logitech-hidpp-device", MODE="0660", GROUP="input", TAG+="uaccess"
+# Fallback for Logitech receivers/devices before hidpp binding (USB & Bluetooth)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_ID}=="0005:0000046D:*", MODE="0660", GROUP="input", TAG+="uaccess"
+# Virtual input device for gesture/shortcut injection
 KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"
 UDEVEOF
 cat > "$PKG_DIR/DEBIAN/postinst" << 'POSTEOF'
